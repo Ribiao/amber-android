@@ -1,0 +1,9 @@
+// NewAuth initializes the persisted profile with a background context.
+// Give each Android login its own cancellation scope before calling Login.
+package android
+
+import "context"
+
+func (a *Auth) WithContext(ctx context.Context) *Auth {
+	return NewAuthWithConfig(ctx, a.config, a.cfgPath)
+}

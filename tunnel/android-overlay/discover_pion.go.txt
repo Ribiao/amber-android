@@ -1,0 +1,14 @@
+// NetBird v0.85.1 netstack selects pionDiscover even on Android. Supply the
+// current ConnectivityManager link instead of calling restricted net.Interfaces.
+package stdnet
+
+import (
+	"github.com/Ribiao/amber-android/tunnel/linkinfo"
+	"github.com/pion/transport/v3"
+)
+
+type pionDiscover struct{}
+
+func (pionDiscover) iFaces() ([]*transport.Interface, error) {
+	return linkinfo.Interfaces()
+}

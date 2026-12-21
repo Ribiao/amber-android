@@ -1,0 +1,5 @@
+<resources>
+    <color name="gem_light">#FFDA61</color>
+    <color name="gem_mid">#FFAA15</color>
+    <color name="gem_dark">#F56B09</color>
+</resources>
