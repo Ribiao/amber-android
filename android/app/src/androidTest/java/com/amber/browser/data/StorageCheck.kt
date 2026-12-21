@@ -1,5 +1,6 @@
 package com.amber.browser.data
 
+import com.amber.browser.STORAGE_CHECK_PACKAGE
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
@@ -25,7 +26,7 @@ class StorageCheck {
     private val sample = InternalService("站点", "http://intranet.example/")
 
     @Before fun prepare() {
-        assumeTrue(app.packageName == "com.amber.browser.storagecheck")
+        assumeTrue(app.packageName == STORAGE_CHECK_PACKAGE)
         app.deleteDatabase("amber.db")
         for (name in listOf("amber_settings", "hc_hosts")) check(prefs(name).edit().clear().commit())
     }

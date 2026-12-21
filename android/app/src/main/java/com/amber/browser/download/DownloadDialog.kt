@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.amber.browser.R
+import com.amber.browser.appString
 
 internal data class DownloadFile(val name: String) {
     val mime get() = if (isPackageDownload(name, null)) APK_MIME else MimeTypeMap.getSingleton()
@@ -26,12 +28,12 @@ internal data class DownloadFile(val name: String) {
 @Composable
 internal fun DownloadDialog(downloads: Downloads) {
     val dismiss = { downloads.dialog = false }
-    AlertDialog(onDismissRequest = dismiss, title = { Text("文件下载") },
+    AlertDialog(onDismissRequest = dismiss, title = { Text(appString(R.string.downloads)) },
         text = {
-            if (downloads.status == null) Text("当前没有下载任务")
+            if (downloads.status == null) Text(appString(R.string.no_downloads))
             else DownloadCard(downloads)
         },
-        confirmButton = { TextButton(onClick = dismiss) { Text("关闭") } })
+        confirmButton = { TextButton(onClick = dismiss) { Text(appString(R.string.close)) } })
 }
 
 @Composable
@@ -49,16 +51,16 @@ private fun DownloadCard(downloads: Downloads) {
                         style = MaterialTheme.typography.labelLarge)
                     Text(request.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (state.cancellable) TextButton(onClick = { downloads.cancel(request.id) }) { Text("取消下载") }
+                if (state.cancellable) TextButton(onClick = { downloads.cancel(request.id) }) { Text(appString(R.string.cancel_download)) }
                 if (!state.running) {
                     if (state.phase == DownloadPhase.DONE && !request.saveOnly) DownloadAction(downloads, request)
-                    IconButton(onClick = downloads::clear) { Icon(Icons.Default.Close, "清除下载记录") }
+                    IconButton(onClick = downloads::clear) { Icon(Icons.Default.Close, appString(R.string.clear_download)) }
                 }
             }
             if (state.phase == DownloadPhase.DONE && request.saveOnly) {
                 Text(
-                    if (request.chosen == null) "请在系统文件管理器的「下载」中打开安装包。"
-                    else "请用系统文件管理器在所选位置打开安装包。",
+                    if (request.chosen == null) appString(R.string.package_download)
+                    else appString(R.string.package_chosen),
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -72,14 +74,14 @@ private fun DownloadCard(downloads: Downloads) {
             if (details.isNotBlank()) Text(details, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall)
             if (state.running) {
-                Text(request.link.url.host + " · 离开页面继续下载",
+                Text(appString(R.string.background_download, request.link.url.host),
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 if (Build.VERSION.SDK_INT >= 33) {
                     var allowed by remember { mutableStateOf(context.checkSelfPermission(
                         Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) }
                     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
                     if (!allowed) TextButton(onClick = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                        Text("允许通知以查看后台进度")
+                        Text(appString(R.string.allow_notifications))
                     }
                 }
             }

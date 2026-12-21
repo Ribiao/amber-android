@@ -1,5 +1,6 @@
 package com.amber.browser.data
 
+import com.amber.browser.STORAGE_CHECK_PACKAGE
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -24,7 +25,7 @@ class DownloadCheck {
     private val file = DownloadFile("amber-test-" + UUID.randomUUID() + ".bin")
 
     @Before fun separatePackage() {
-        assumeTrue(app.packageName == "com.amber.browser.storagecheck")
+        assumeTrue(app.packageName == STORAGE_CHECK_PACKAGE)
         assumeTrue(Build.VERSION.SDK_INT >= 29)
     }
 

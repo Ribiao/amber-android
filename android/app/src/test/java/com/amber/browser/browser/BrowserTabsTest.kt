@@ -23,7 +23,7 @@ class BrowserTabsTest {
         tab.pageTitle = pageLabel("Lab · t2 · 工作区", url)
         assertEquals("Lab · t2 · 工作区", tab.chromeTitle)
         assertEquals("x".repeat(159), pageLabel("x".repeat(159) + "🟢", url))
-        tab.finishLoading("offline")
+        tab.finishLoading { "offline" }
         assertEquals("example.test:8443", tab.chromeTitle)
         tab.navigate("New bookmark", "http://192.0.2.1:1469/?key=private")
         assertEquals("192.0.2.1:1469", tab.chromeTitle)

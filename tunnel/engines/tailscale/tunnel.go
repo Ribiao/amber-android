@@ -84,7 +84,7 @@ func Start(ctx context.Context, configJSON string, listener StatusListener) (int
 		UserLogf: func(string, ...any) {},
 	}
 	setSource(listener)
-	listener.OnStatusChanged("connecting", "正在连接 Tailscale")
+	listener.OnStatusChanged("connecting", "tailscale_connecting")
 	if err := connect(ctx, server, listener); err != nil {
 		server.Close()
 		setSource(nil)
@@ -131,7 +131,7 @@ func connect(parent context.Context, server *tsnet.Server, listener StatusListen
 			if parent.Err() != nil {
 				return parent.Err()
 			}
-			return errors.New("Tailscale 登录超时，请重试")
+			return errors.New("tailscale_login_timeout")
 		case <-ticker.C:
 		}
 	}

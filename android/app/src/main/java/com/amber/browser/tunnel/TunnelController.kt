@@ -8,14 +8,16 @@ import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.net.ConnectivityManager
 import android.net.Network
-import androidx.core.net.toUri
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import com.amber.browser.R
 import com.amber.browser.SessionService
+import com.amber.browser.appString
 import com.amber.browser.browser.ProxyManager
 import com.amber.browser.browser.routes
 import com.amber.browser.data.ConnectionProfile
@@ -40,9 +42,9 @@ data class AccessNode(
     val latencyMs: Long = 0,
 ) {
     val pathLabel: String get() = when (relayed) {
-        null -> "在线"
-        true -> "中继"
-        false -> if (latencyMs > 0) "直连 · $latencyMs ms" else "直连"
+        null -> appString(R.string.online)
+        true -> appString(R.string.relay)
+        false -> if (latencyMs > 0) appString(R.string.direct_latency, latencyMs) else appString(R.string.direct)
     }
 }
 
@@ -101,7 +103,7 @@ class TunnelController(
         val active = mutableState.value
         if (disposed || !active.ready) return
         runCatching { proxyManager.refresh(active.proxyPort) { settingsRepository.routes() } }
-            .onFailure { stopTunnel(finalError = "无法更新系统代理，请重新连接") }
+            .onFailure { stopTunnel(finalError = appString(R.string.proxy_update)) }
     }
 
     private var defaultNetwork: Network? = null
@@ -148,7 +150,13 @@ class TunnelController(
             mainExecutor.execute {
                 if (session != generation || !starting) return@execute
                 if (state == "connecting" && !login.waiting) {
-                    mutableState.value = TunnelUiState(TunnelStatus.CONNECTING, detail)
+                    val message = when (detail) {
+                        "checking_login" -> appString(R.string.checking_login)
+                        "starting_tunnel" -> appString(R.string.starting_network)
+                        "tailscale_connecting" -> appString(R.string.engine_connecting, "Tailscale")
+                        else -> detail
+                    }
+                    mutableState.value = TunnelUiState(TunnelStatus.CONNECTING, message)
                 }
                 // Terminal results arrive through onStarted/onStartError.
             }
@@ -159,9 +167,9 @@ class TunnelController(
                 if (session != generation || !starting) return@execute
                 if (!login.request(url)) return@execute
                 val detail = if (userCode.isBlank()) {
-                    "请在浏览器中完成登录"
+                    appString(R.string.login_browser)
                 } else {
-                    "请在浏览器中输入验证码 $userCode"
+                    appString(R.string.login_code, userCode)
                 }
                 mutableState.value = TunnelUiState(TunnelStatus.CONNECTING, detail)
                 openPendingLogin()
@@ -174,7 +182,9 @@ class TunnelController(
 
         override fun onStartError(message: String) {
             Log.e(TAG, "$engine start failed")
-            mainExecutor.execute { if (session == generation) handleStartFailure(message) }
+            mainExecutor.execute { if (session == generation) handleStartFailure(
+                if (message == "tailscale_login_timeout") appString(R.string.tailscale_timeout) else message
+            ) }
         }
     }
 
@@ -193,7 +203,7 @@ class TunnelController(
                 runCatching { proxyManager.clear() }
                 connectWhenReady()
             } else if (mutableState.value.isActive) {
-                showStartError("$engine 进程已断开")
+                showStartError(appString(R.string.process_lost, engine))
                 runCatching { proxyManager.clear() }
             }
         }
@@ -204,7 +214,7 @@ class TunnelController(
         val intent = Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }.onFailure {
             Log.e(TAG, "Cannot open $engine login page")
-            stopTunnel(finalError = "无法打开登录页面")
+            stopTunnel(finalError = appString(R.string.login_page_error))
         }
     }
 
@@ -304,7 +314,7 @@ class TunnelController(
                     mutableState.value = mutableState.value.copy(
                         accessNodes = nodes ?: mutableState.value.accessNodes,
                         accessNodesLoading = false,
-                        accessNodesError = result.exceptionOrNull()?.let { it.message ?: "访问节点获取失败" }.orEmpty(),
+                        accessNodesError = result.exceptionOrNull()?.let { it.message ?: appString(R.string.peers_failed) }.orEmpty(),
                     )
                 }
             }
@@ -316,7 +326,7 @@ class TunnelController(
         val intent = Intent(context, TunnelService::class.java)
         bound = runCatching { context.bindService(intent, connection, Context.BIND_AUTO_CREATE) }.getOrDefault(false)
         if (!bound) {
-            showStartError("无法启动 $engine 服务")
+            showStartError(appString(R.string.service_error, engine))
         }
     }
 
@@ -333,7 +343,7 @@ class TunnelController(
             } catch (error: Throwable) {
                 Log.e(TAG, "Cannot request $engine start")
                 mainExecutor.execute {
-                    if (generation == session) handleStartFailure(error.message ?: "$engine 启动失败")
+                    if (generation == session) handleStartFailure(error.message ?: appString(R.string.start_error, engine))
                 }
             }
         }
@@ -352,14 +362,14 @@ class TunnelController(
                 pendingSettings = null
                 mutableState.value = TunnelUiState(
                     TunnelStatus.CONNECTED,
-                    "应用内代理 127.0.0.1:$port",
+                    appString(R.string.local_proxy, port),
                     proxyPort = port,
                 )
                 refreshProxy()
                 if (attached) refreshAccessNodes(retryOnEmpty = true)
             }
         } catch (error: Throwable) {
-            val message = error.message ?: "代理配置失败"
+            val message = error.message ?: appString(R.string.proxy_error)
             Log.e(TAG, "Unable to apply WebView proxy settings")
             stopTunnel(finalError = message)
         }
@@ -399,7 +409,7 @@ class TunnelController(
             val error = runCatching { remote.stop() }.exceptionOrNull()
             mainExecutor.execute {
                 fun finish(failure: Throwable?) {
-                    val message = finalError ?: failure?.let { it.message ?: "停止失败" }
+                    val message = finalError ?: failure?.let { it.message ?: appString(R.string.stop_error) }
                     val restart = startAfterStop && failure == null
                     startAfterStop = false
                     unbind()
@@ -426,7 +436,7 @@ class TunnelController(
             bind()
         } catch (error: RuntimeException) {
             Log.e(TAG, "Unable to start foreground session", error)
-            showStartError("系统未允许启动连接服务，请返回前台重试")
+            showStartError(appString(R.string.service_denied))
         }
     }
 

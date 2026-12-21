@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.amber.browser.R
+import com.amber.browser.appString
 
 @Composable
 fun AccessNodesDialog(
@@ -32,16 +34,16 @@ fun AccessNodesDialog(
     val nodes = state.onlineAccessNodes
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("连接详情") },
+        title = { Text(appString(R.string.connection_details)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (!networkAvailable) {
-                    Text("网络已中断，等待恢复", style = MaterialTheme.typography.bodySmall)
+                    Text(appString(R.string.network_lost), style = MaterialTheme.typography.bodySmall)
                 }
-                if (networkAvailable) Text("在线节点（${nodes.size}）", style = MaterialTheme.typography.titleMedium)
+                if (networkAvailable) Text(appString(R.string.nodes, nodes.size), style = MaterialTheme.typography.titleMedium)
                 if (networkAvailable && state.accessNodesLoading) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -49,7 +51,7 @@ fun AccessNodesDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         CircularProgressIndicator()
-                        Text("正在同步在线节点")
+                        Text(appString(R.string.syncing_peers))
                     }
                 }
                 if (networkAvailable && state.accessNodesError.isNotBlank()) {
@@ -60,7 +62,7 @@ fun AccessNodesDialog(
                     )
                 }
                 if (networkAvailable && !state.accessNodesLoading && state.accessNodesError.isBlank() && nodes.isEmpty()) {
-                    Text("当前没有在线节点")
+                    Text(appString(R.string.no_nodes))
                 }
                 if (networkAvailable) nodes.forEach { node ->
                     Surface(
@@ -94,12 +96,12 @@ fun AccessNodesDialog(
                             }
                             if (node.routes.isNotEmpty()) {
                                 Text(
-                                    text = "路由  ${node.routes.joinToString()}",
+                                    text = appString(R.string.routes, node.routes.joinToString()),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
                             Text(
-                                text = "点按添加常用网址，可填写端口",
+                                text = appString(R.string.add_peer),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -110,13 +112,13 @@ fun AccessNodesDialog(
         },
         confirmButton = {
             TextButton(onClick = onRefresh, enabled = networkAvailable && !state.accessNodesLoading) {
-                Text("刷新")
+                Text(appString(R.string.refresh))
             }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onDisconnect) { Text("断开连接") }
-                TextButton(onClick = onDismiss) { Text("关闭") }
+                TextButton(onClick = onDisconnect) { Text(appString(R.string.disconnect)) }
+                TextButton(onClick = onDismiss) { Text(appString(R.string.close)) }
             }
         },
     )

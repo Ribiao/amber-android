@@ -5,6 +5,8 @@ import android.net.ProxyInfo
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
+import com.amber.browser.R
+import com.amber.browser.appString
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -21,7 +23,7 @@ internal class ProxyManager(private val executor: Executor, private val network:
     fun apply(port: Int, routes: NetworkRoutes, onComplete: () -> Unit) {
         check(WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE) &&
             WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE_REVERSE_BYPASS)) {
-            "当前 Android System WebView 不支持应用内分流代理，请升级 WebView"
+            appString(R.string.upgrade_webview)
         }
         val proxy = network.defaultProxy
         val builder = ProxyConfig.Builder()

@@ -1,5 +1,6 @@
 package com.amber.browser.tunnel
 
+import com.amber.browser.STORAGE_CHECK_PACKAGE
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -24,7 +25,7 @@ class EngineSwitchCheck {
     private val app get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun withWorker(test: (ITunnelService) -> Unit) {
-        assumeTrue(app.packageName == "com.amber.browser.storagecheck")
+        assumeTrue(app.packageName == STORAGE_CHECK_PACKAGE)
         val binders = LinkedBlockingQueue<ITunnelService>()
         val connection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName, service: IBinder) {

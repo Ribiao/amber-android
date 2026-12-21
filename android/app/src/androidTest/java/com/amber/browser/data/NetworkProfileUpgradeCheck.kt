@@ -1,5 +1,6 @@
 package com.amber.browser.data
 
+import com.amber.browser.STORAGE_CHECK_PACKAGE
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -24,14 +25,14 @@ class NetworkProfileUpgradeCheck {
     },"Nested":{"ManagementURL":"https://ignored.invalid"}}"""
 
     @Before fun prepare() {
-        assumeTrue(app.packageName == "com.amber.browser.storagecheck")
+        assumeTrue(app.packageName == STORAGE_CHECK_PACKAGE)
         clean()
         check(root.mkdirs())
         oldFile.writeText(legacy)
     }
 
     @After fun clean() {
-        if (app.packageName != "com.amber.browser.storagecheck") return
+        if (app.packageName != STORAGE_CHECK_PACKAGE) return
         check(root.deleteRecursively())
         app.deleteDatabase("amber.db")
         for (name in listOf("amber_settings", "hc_hosts")) {

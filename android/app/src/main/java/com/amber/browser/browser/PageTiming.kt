@@ -1,6 +1,8 @@
 package com.amber.browser.browser
 
 import android.webkit.WebView
+import com.amber.browser.R
+import com.amber.browser.appString
 import org.json.JSONArray
 
 // Read Navigation Timing only when requested. No extra network request or URL logging.
@@ -33,15 +35,15 @@ internal fun describeTiming(
     bytes: Long,
     firstPaint: Double = 0.0,
 ): String {
-    if (!firstByte.isFinite() || firstByte <= 0) return "暂无页面计时数据，请在加载完成后重试"
+    if (!firstByte.isFinite() || firstByte <= 0) return appString(R.string.no_timing)
     return buildString {
-        appendLine("首字节　${firstByte.toLong()} ms")
-        if (responseEnd >= firstByte) appendLine("主文档接收　${(responseEnd - firstByte).toLong()} ms")
+        appendLine(appString(R.string.first_byte, firstByte.toLong()))
+        if (responseEnd >= firstByte) appendLine(appString(R.string.document_received, (responseEnd - firstByte).toLong()))
         if (firstPaint.isFinite() && firstPaint > 0) {
-            appendLine("首次内容绘制　${firstPaint.toLong()} ms")
+            appendLine(appString(R.string.first_paint, firstPaint.toLong()))
         }
-        appendLine(if (loadEnd >= firstByte) "页面加载　${loadEnd.toLong()} ms" else "页面仍在加载")
-        appendLine(if (bytes > 0) "主文档传输　$bytes 字节" else "传输量未知，可能使用了缓存")
-        append("\n从本次导航开始计时，包含服务端响应和浏览器处理时间。")
+        appendLine(if (loadEnd >= firstByte) appString(R.string.page_load, loadEnd.toLong()) else appString(R.string.still_loading))
+        appendLine(if (bytes > 0) appString(R.string.transfer_size, bytes) else appString(R.string.cached_size))
+        append(appString(R.string.timing_hint))
     }
 }

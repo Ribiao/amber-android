@@ -4,33 +4,35 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.amber.browser.R
+import com.amber.browser.appString
 import com.amber.browser.tunnel.TunnelStatus
 import kotlinx.coroutines.delay
 
 internal fun pageFailure(code: Int, detail: String): String = when (code) {
-    WebViewClient.ERROR_HOST_LOOKUP -> "无法解析站点地址，请检查域名或网络连接"
-    WebViewClient.ERROR_CONNECT -> "无法连接到服务器，请检查服务是否运行、端口是否正确"
-    WebViewClient.ERROR_TIMEOUT -> "连接超时，服务器长时间没有响应"
-    WebViewClient.ERROR_FAILED_SSL_HANDSHAKE -> "无法建立安全连接，请检查证书和 HTTPS 配置"
-    WebViewClient.ERROR_IO -> "传输中断，请检查网络后重试"
-    else -> detail.ifBlank { "网页加载失败" }
+    WebViewClient.ERROR_HOST_LOOKUP -> appString(R.string.page_dns)
+    WebViewClient.ERROR_CONNECT -> appString(R.string.page_connect)
+    WebViewClient.ERROR_TIMEOUT -> appString(R.string.page_timeout)
+    WebViewClient.ERROR_FAILED_SSL_HANDSHAKE -> appString(R.string.page_tls)
+    WebViewClient.ERROR_IO -> appString(R.string.page_io)
+    else -> detail.ifBlank { appString(R.string.page_failed) }
 }
 
 internal fun waitMessage(online: Boolean, first: Boolean, seconds: Long): String = when {
-    !online -> "当前无网络连接"
-    !first -> "正在加载网页"
-    seconds >= 8 -> "页面响应较慢"
-    seconds >= 2 -> "正在等待页面响应"
-    else -> "正在打开网页"
+    !online -> appString(R.string.no_network)
+    !first -> appString(R.string.loading_page)
+    seconds >= 8 -> appString(R.string.slow_page)
+    seconds >= 2 -> appString(R.string.waiting_page)
+    else -> appString(R.string.opening_page)
 }
 
 @Composable
@@ -66,22 +68,22 @@ internal fun PageLoadStatus(
                 Text(title, Modifier.padding(top = 18.dp), style = MaterialTheme.typography.titleMedium)
                 Text(host, Modifier.padding(top = 6.dp), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                Text("已等待 ${seconds} 秒", Modifier.padding(top = 4.dp),
+                Text(appString(R.string.wait_seconds, seconds), Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (seconds >= 3 || !online) {
                     val hint = when {
-                        !online -> "请检查 Wi-Fi 或移动数据连接"
-                        tunnel == TunnelStatus.CONNECTING -> "$engine 正在连接"
-                        tunnel == TunnelStatus.ERROR -> "$engine 连接失败"
-                        tunnel == TunnelStatus.STOPPED -> "访问内网站点时，请先确认 $engine 已连接"
-                        seconds >= 8 -> "仍在等待，可继续等待或重新加载"
+                        !online -> appString(R.string.check_network)
+                        tunnel == TunnelStatus.CONNECTING -> appString(R.string.engine_connecting, engine)
+                        tunnel == TunnelStatus.ERROR -> appString(R.string.engine_failed, engine)
+                        tunnel == TunnelStatus.STOPPED -> appString(R.string.engine_hint, engine)
+                        seconds >= 8 -> appString(R.string.still_waiting)
                         else -> null
                     }
                     if (hint != null) Text(hint, Modifier.padding(top = 16.dp),
                         style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                     Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TextButton(onClick = leave) { Text(tab.leaveLabel) }
-                        if (!tab.pendingAddress) FilledTonalButton(onClick = retry) { Text("重新加载") }
+                        if (!tab.pendingAddress) FilledTonalButton(onClick = retry) { Text(appString(R.string.reload)) }
                     }
                 }
             }
@@ -96,8 +98,8 @@ internal fun PageLoadStatus(
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (online) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                        Text("$title · ${seconds} 秒", style = MaterialTheme.typography.labelMedium)
-                        Icon(Icons.Default.Close, "收起加载提示", Modifier.size(14.dp))
+                        Text(appString(R.string.loading_seconds, title, seconds), style = MaterialTheme.typography.labelMedium)
+                        Icon(Icons.Default.Close, appString(R.string.hide_loading), Modifier.size(14.dp))
                     }
                 }
             }

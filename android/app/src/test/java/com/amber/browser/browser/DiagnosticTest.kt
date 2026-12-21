@@ -7,6 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DiagnosticTest {
+    @get:org.junit.Rule val resources = com.amber.browser.ChineseResources()
+
     private val node = AccessNode("test", "100.64.0.2", "", true, emptyList())
 
     @Test fun unknownPathIsNotMarkedDirect() {

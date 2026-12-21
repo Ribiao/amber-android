@@ -1,6 +1,5 @@
 package com.amber.browser.browser
 
-import com.amber.browser.data.InternalService
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.foundation.lazy.LazyListState
@@ -9,6 +8,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.amber.browser.R
+import com.amber.browser.appString
+import com.amber.browser.data.InternalService
 
 // WebView may supply the URL as a temporary title. Never promote it to the
 // toolbar, tab list, or Home. Keep the actual origin separate from page text.
@@ -33,10 +35,10 @@ internal class BrowserTab(val id: Long, opener: BrowserTab? = null) {
     }
     val initialLink: Boolean get() = openerId != null && firstFramePending
     val pendingAddress: Boolean get() = address == "about:blank"
-    val addressLabel: String get() = if (pendingAddress) "正在打开链接…" else address.tabHost()
+    val addressLabel: String get() = if (pendingAddress) appString(R.string.opening_link) else address.tabHost()
     val chromeTitle: String get() = if (pendingAddress || error.isNotEmpty()) addressLabel
         else pageTitle.ifBlank { addressLabel }
-    val leaveLabel: String get() = if (initialLink) "返回上一标签" else "返回首页"
+    val leaveLabel: String get() = if (initialLink) appString(R.string.previous_tab) else appString(R.string.back_home)
     fun downloadSource(page: String?) = if (initialLink) openerOrigin else page
 
     // Chromium supplies the initial navigation, including a possible POST.
@@ -45,7 +47,7 @@ internal class BrowserTab(val id: Long, opener: BrowserTab? = null) {
     val awaitingWindow: Boolean get() = windowRequest != null
     fun prepareWindow(deliver: (WebView?) -> Unit) {
         windowRequest = deliver
-        title = "新标签页"
+        title = appString(R.string.tab_placeholder)
         address = "about:blank"
         startLoading()
     }
@@ -84,7 +86,9 @@ internal class BrowserTab(val id: Long, opener: BrowserTab? = null) {
     var pageTitle by mutableStateOf("")
     var address by mutableStateOf("")
     var draft by mutableStateOf("")
-    var error by mutableStateOf("")
+    // Resolve an existing page error again when the user switches languages.
+    private var failureText by mutableStateOf<(() -> String)?>(null)
+    val error: String get() = failureText?.invoke().orEmpty()
     var firstFramePending by mutableStateOf(true)
     var loadingSince by mutableStateOf<Long?>(null)
         private set
@@ -92,7 +96,7 @@ internal class BrowserTab(val id: Long, opener: BrowserTab? = null) {
     fun startLoading() {
         loadingSince = System.nanoTime()
         progress = 0
-        error = ""
+        failureText = null
     }
 
     fun commitPage() {
@@ -101,13 +105,13 @@ internal class BrowserTab(val id: Long, opener: BrowserTab? = null) {
         if (progress == 100) finishLoading()
     }
 
-    fun finishLoading(failure: String = "") {
+    fun finishLoading(failure: (() -> String)? = null) {
         // WebView can finish the cancelled request after retrying the same URL.
         // Only onPageCommitVisible can reveal a previously blank WebView.
-        if (failure.isEmpty() && (firstFramePending || error.isNotEmpty())) return
+        if (failure == null && (firstFramePending || failureText != null)) return
         loadingSince = null
         progress = 100
-        error = failure
+        failureText = failure
     }
 
     var restoreCount by mutableIntStateOf(0)

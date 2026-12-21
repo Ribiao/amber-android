@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
+import com.amber.browser.R
+import com.amber.browser.appString
 import java.io.File
 import java.io.OutputStream
 import kotlinx.coroutines.currentCoroutineContext
@@ -28,15 +30,15 @@ private suspend fun Context.saveInDownloads(
     }
     val resolver = contentResolver
     val uri = checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) {
-        "无法在下载目录中创建文件，请尝试另存为"
+        appString(R.string.create_file_failed)
     }
     var published = false
     try {
-        checkNotNull(resolver.openOutputStream(uri, "w")) { "无法写入下载目录" }.use { write(it) }
+        checkNotNull(resolver.openOutputStream(uri, "w")) { appString(R.string.write_failed) }.use { write(it) }
         finish()
         currentCoroutineContext().ensureActive()
         val ready = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-        check(resolver.update(uri, ready, null, null) == 1) { "无法完成保存" }
+        check(resolver.update(uri, ready, null, null) == 1) { appString(R.string.save_failed) }
         published = true
         return uri
     } finally {
@@ -53,14 +55,14 @@ internal suspend fun Context.saveBrowserFile(
 ): Uri {
     if (chosen == null) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return saveInDownloads(file, write, finish)
-        error("请选择保存位置")
+        error(appString(R.string.select_folder))
     }
     val temp = File.createTempFile("amber-", ".part", cacheDir)
     try {
         temp.outputStream().use { write(it) }
         finish()
         currentCoroutineContext().ensureActive()
-        checkNotNull(contentResolver.openOutputStream(chosen, "wt")) { "无法写入所选位置" }.use { target ->
+        checkNotNull(contentResolver.openOutputStream(chosen, "wt")) { appString(R.string.destination_failed) }.use { target ->
             temp.inputStream().use { it.copyTo(target, bufferSize = 128 * 1024) }
         }
         return chosen

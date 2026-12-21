@@ -4,6 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DownloadMeterTest {
+    @get:org.junit.Rule val resources = com.amber.browser.ChineseResources()
+
     @Test fun samplesActualElapsedTimeAndStalls() {
         val meter = DownloadMeter(2048, 1000)
         meter.record(1024)

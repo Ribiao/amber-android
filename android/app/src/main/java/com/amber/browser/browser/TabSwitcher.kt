@@ -1,11 +1,6 @@
 package com.amber.browser.browser
 
 import androidx.compose.foundation.border
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -33,9 +28,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.amber.browser.R
+import com.amber.browser.appString
 import kotlin.math.abs
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -88,7 +90,14 @@ internal fun Modifier.pageTitleGestures(
                 } while (finger.pressed && (finger.position - down.position).getDistance() <= slop)
                 true
             }
-            if (tracked == null) { longClick(); return@awaitEachGesture }
+            if (tracked == null) {
+                if (!finger.pressed) return@awaitEachGesture
+                longClick()
+                // A completed hold owns the rest of this gesture. Consume its
+                // release so it cannot become a tap or an adjacent-tab swipe.
+                while (finger.pressed) finger = titlePointer(down) ?: return@awaitEachGesture
+                return@awaitEachGesture
+            }
             if (!tracked) return@awaitEachGesture
             if (!finger.pressed && (finger.position - down.position).getDistance() <= slop) {
                 click()
@@ -116,11 +125,11 @@ internal fun TabActions(count: Int, onShow: () -> Unit, onHome: (() -> Unit)?) {
             .combinedClickable(
                 role = Role.Button,
                 onClick = onShow,
-                onLongClickLabel = if (onHome != null) "返回首页" else null,
+                onLongClickLabel = if (onHome != null) appString(R.string.back_home) else null,
                 // Consume a hold on Home too, so release cannot open the sheet.
                 onLongClick = { onHome?.invoke() },
             )
-            .semantics { contentDescription = "查看标签，共 ${count} 个" },
+            .semantics { contentDescription = appString(R.string.show_tabs, count) },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -155,15 +164,15 @@ internal fun TabSwitcherSheet(
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("标签页 · ${tabs.items.size}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Text(appString(R.string.tabs, tabs.items.size), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             TextButton(onClick = onNewTab) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("新建标签")
+                Text(appString(R.string.new_tab))
             }
         }
         if (tabs.items.isEmpty()) {
-            Text("还没有网页标签", style = MaterialTheme.typography.bodyMedium,
+            Text(appString(R.string.no_tabs), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(24.dp))
         } else LazyColumn(
@@ -187,7 +196,7 @@ internal fun TabSwitcherSheet(
                     enableDismissFromStartToEnd = false, enableDismissFromEndToStart = true,
                     backgroundContent = {
                         Box(Modifier.fillMaxWidth().align(Alignment.CenterVertically).padding(end = 16.dp),
-                            contentAlignment = Alignment.CenterEnd) { Text("关闭", color = colors.error) }
+                            contentAlignment = Alignment.CenterEnd) { Text(appString(R.string.close), color = colors.error) }
                     },
                 ) {
                     Surface(
@@ -203,9 +212,9 @@ internal fun TabSwitcherSheet(
                             SiteMark(title, tab.address)
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-                                val detail = if (tab.waiting != null) "等待连接" else tab.address.tabHost()
+                                val detail = if (tab.waiting != null) appString(R.string.waiting_connection) else tab.address.tabHost()
                                 Text(
-                                    if (current) "当前 · $detail" else detail,
+                                    if (current) appString(R.string.current_tab, detail) else detail,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (current) colors.primary else colors.onSurfaceVariant,
                                     maxLines = 1,
@@ -213,7 +222,7 @@ internal fun TabSwitcherSheet(
                                 )
                             }
                             IconButton(onClick = { onCloseTab(tab) }) {
-                                Icon(Icons.Default.Close, contentDescription = "关闭标签 $title", modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Close, contentDescription = appString(R.string.close_tab, title), modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -222,8 +231,8 @@ internal fun TabSwitcherSheet(
         }
         if (tabs.pendingClose != null) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("已关闭标签", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = tabs::undoClose) { Text("撤销") }
+                Text(appString(R.string.closed_tab), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = tabs::undoClose) { Text(appString(R.string.undo)) }
             }
         }
     }

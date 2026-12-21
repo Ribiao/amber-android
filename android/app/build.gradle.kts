@@ -9,17 +9,20 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.amber.browser"
+        applicationId = "com.ribiao.amber"
         manifestPlaceholders["appName"] = "Amber"
         minSdk = 26
         targetSdk = 36
-        versionCode = 71
-        versionName = "0.23.5"
+        versionCode = 76
+        versionName = "0.26.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += "arm64-v8a"
         }
     }
+
+    // Both languages must work offline immediately after a Play install.
+    bundle { language { enableSplit = false } }
 
     buildTypes {
         debug {

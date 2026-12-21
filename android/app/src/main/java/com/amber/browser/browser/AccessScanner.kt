@@ -37,7 +37,7 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.amber.browser.R
-import kotlinx.coroutines.delay
+import com.amber.browser.appString
 import com.google.zxing.LuminanceSource
 import com.google.zxing.Result
 import com.google.zxing.qrcode.QRCodeReader
@@ -45,6 +45,7 @@ import com.journeyapps.barcodescanner.BarcodeView
 import com.journeyapps.barcodescanner.CameraPreview
 import com.journeyapps.barcodescanner.Decoder
 import com.journeyapps.barcodescanner.DecoderFactory
+import kotlinx.coroutines.delay
 
 private val gold = accessGold
 private val ink = Color(0xFF12151B)
@@ -94,7 +95,7 @@ internal fun AccessScanner(onClose: () -> Unit, album: () -> Unit, scanned: (Acc
             Box(Modifier.fillMaxWidth().height(topSpace).statusBarsPadding()) {
                 IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart)
                     .padding(start = 14.dp, top = 8.dp).background(Color.White.copy(.12f), CircleShape)) {
-                    Icon(Icons.Default.Close, "关闭扫码", tint = Color.White)
+                    Icon(Icons.Default.Close, appString(R.string.close_scanner), tint = Color.White)
                 }
                 Row(Modifier.align(Alignment.TopCenter).padding(top = 8.dp).height(48.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -103,33 +104,33 @@ internal fun AccessScanner(onClose: () -> Unit, album: () -> Unit, scanned: (Acc
                 }
                 if (!compact) Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("扫描二维码", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                    Text(appString(R.string.scan_qr), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
-                    Text(if (live) "对准 Amber 二维码，识别后再确认" else "也可以从相册中选择截图", color = Color.White.copy(.82f), fontSize = 14.sp)
+                    Text(if (live) appString(R.string.scan_target) else appString(R.string.scan_screenshot), color = Color.White.copy(.82f), fontSize = 14.sp)
                 }
             }
             if (!live) Column(Modifier.align(Alignment.Center).width(side).padding(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(painterResource(R.drawable.ic_scan), null, Modifier.size(36.dp), tint = gold)
-                Text(if (failed) "暂时无法打开相机" else "需要相机权限才能扫码", color = Color.White, fontSize = 14.sp)
+                Text(if (failed) appString(R.string.camera_error) else appString(R.string.camera_required), color = Color.White, fontSize = 14.sp)
                 TextButton(onClick = {
                     if (failed) failed = false else context.startActivity(Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
-                }) { Text(if (failed) "重试" else "前往设置", color = gold) }
+                }) { Text(if (failed) appString(R.string.retry) else appString(R.string.open_settings), color = gold) }
             }
-            if (invalid) Text("请使用 Amber 二维码", color = Color.White,
+            if (invalid) Text(appString(R.string.invalid_code), color = Color.White,
                 modifier = Modifier.align(Alignment.Center).background(ink.copy(.85f), CircleShape).padding(12.dp))
             Row(modifier = if (compact) Modifier.align(Alignment.CenterEnd).navigationBarsPadding().padding(end = 10.dp)
                 else Modifier.align(Alignment.BottomCenter).height(topSpace).navigationBarsPadding(),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-                        ScanAction(R.drawable.ic_album, "相册", false, album)
+                        ScanAction(R.drawable.ic_album, appString(R.string.gallery), false, album)
                         if (!compact && live && flash) ScanAction(R.drawable.ic_torch,
-                            if (torch) "关闭照明" else "手电筒", torch) { torch = !torch }
+                            if (torch) appString(R.string.flash_off) else appString(R.string.flashlight), torch) { torch = !torch }
                     }
                     if (compact && live && flash) ScanAction(R.drawable.ic_torch,
-                        if (torch) "关闭照明" else "手电筒", torch) { torch = !torch }
+                        if (torch) appString(R.string.flash_off) else appString(R.string.flashlight), torch) { torch = !torch }
                 }
             }
         }
@@ -190,10 +191,10 @@ private fun CameraFeed(size: Int, torch: Boolean, error: () -> Unit, scan: (Stri
 
 @Composable
 private fun Finder(side: Dp, live: Boolean) {
-    val sweep = if (live) rememberInfiniteTransition(label = "扫描").animateFloat(
+    val sweep = if (live) rememberInfiniteTransition(label = "Scan").animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "取景框光带") else null
+        label = "Scanner sweep") else null
     Canvas(Modifier.fillMaxSize()) {
         val width = side.toPx()
         val bounds = Rect(center, width / 2)

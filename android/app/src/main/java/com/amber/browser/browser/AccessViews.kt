@@ -19,10 +19,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.amber.browser.AppLanguage
 import com.amber.browser.R
+import com.amber.browser.appString
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 internal val accessGold = Color(0xFFFFBD63)
 internal val accessInk = Color(0xFF30200A)
@@ -73,7 +74,7 @@ internal fun AccessHome(origins: List<String>, enabled: Boolean, scan: () -> Uni
                        test: () -> Unit, enter: (String) -> Unit, manage: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        listOf(R.drawable.ic_scan to "扫一扫", R.drawable.ic_album to "从相册识别").forEachIndexed { i, item ->
+        listOf(R.drawable.ic_scan to appString(R.string.scan), R.drawable.ic_album to appString(R.string.scan_image)).forEachIndexed { i, item ->
             Surface(modifier = Modifier.weight(1f), onClick = if (i == 0) scan else album, enabled = enabled,
                 shape = RoundedCornerShape(20.dp), color = if (i == 0) accessGold else colors.surfaceContainerLow,
                 contentColor = if (i == 0) accessInk else colors.onSurface) {
@@ -85,11 +86,11 @@ internal fun AccessHome(origins: List<String>, enabled: Boolean, scan: () -> Uni
             }
         }
     }
-    AccessNote("识别配对码、网页登录码或设备管理请求。")
-    SectionTitle("已绑定服务器 · ${origins.size}")
+    AccessNote(appString(R.string.scan_hint))
+    SectionTitle(appString(R.string.servers, origins.size))
     if (origins.isEmpty()) AccessCard {
-        ServerTitle("绑定第一台服务器")
-        AccessNote("请向已绑定的用户获取配对码，或在服务器上生成首次配对码。扫码绑定后，就能直接打开工作区。")
+        ServerTitle(appString(R.string.first_server))
+        AccessNote(appString(R.string.first_hint))
     }
     origins.forEach { origin ->
         AccessCard {
@@ -99,13 +100,13 @@ internal fun AccessHome(origins: List<String>, enabled: Boolean, scan: () -> Uni
                     modifier = Modifier.weight(1f).heightIn(min = 46.dp), shape = RoundedCornerShape(13.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer)) { Text("打开工作区") }
+                        contentColor = colors.onPrimaryContainer)) { Text(appString(R.string.open_workspace)) }
                 TextButton(onClick = { manage(origin) }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp)) { Text("管理与分享") }
+                    contentPadding = PaddingValues(horizontal = 4.dp)) { Text(appString(R.string.manage_share)) }
             }
         }
     }
-    TextButton(onClick = test, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("测试连接") }
+    TextButton(onClick = test, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.test_connection)) }
 }
 
 @Composable
@@ -126,10 +127,10 @@ internal fun AccessSummary(title: String, origin: String, description: String, d
     }
     if (digits != null) AccessCard {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            AccessNote("核对码")
+            AccessNote(appString(R.string.verification_code))
             Text(digits.chunked(3).joinToString(" "), fontFamily = FontFamily.Monospace, letterSpacing = 2.sp,
                 fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 46.sp, maxLines = 1)
-            AccessNote("请核对网页上的域名和六位数字")
+            AccessNote(appString(R.string.verify_hint))
         }
     }
     Text(description, color = if (danger) colors.error else colors.onSurfaceVariant,
@@ -142,12 +143,12 @@ internal fun ShareCode(origin: String, image: ImageBitmap, time: String) {
     AccessCard {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("请用新手机扫码", style = MaterialTheme.typography.titleLarge)
-            Image(image, "一次性配对码", Modifier.widthIn(max = 288.dp).fillMaxWidth().aspectRatio(1f))
-            Text("仅限一次 · 剩余 $time", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            Text(appString(R.string.scan_new_phone), style = MaterialTheme.typography.titleLarge)
+            Image(image, appString(R.string.single_use_code), Modifier.widthIn(max = 288.dp).fillMaxWidth().aspectRatio(1f))
+            Text(appString(R.string.code_time, time), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
         }
     }
-    AccessNote("绑定后可长期操作终端和文件。仅向可信的人展示。关闭此页后，未使用的码在到期前仍有效。")
+    AccessNote(appString(R.string.share_hint))
 }
 
 @Composable
@@ -167,28 +168,28 @@ internal fun DeviceList(data: AccessState, enabled: Boolean,
     val names = data.phones
     val browsers = data.browsers
     val current = data.current
-    SectionTitle("已绑定手机 · ${names.size}")
+    SectionTitle(appString(R.string.phones, names.size))
     AccessCard {
         names.entries.sortedWith(compareBy({ it.key != current }, { it.value }, { it.key })).forEachIndexed { index, (id, name) ->
             if (index > 0) HorizontalDivider()
             val self = id == current
-            AccessRow(name + if (self) " · 本机" else "", "设备编号 " + id.take(6), if (self) "解绑本机" else "移除", enabled) {
+            AccessRow(if (self) appString(R.string.this_phone, name) else name, appString(R.string.device_id, id.take(6)), if (self) appString(R.string.unpair) else appString(R.string.remove), enabled) {
                 remove(id, name + " · " + id.take(6), self, names.size == 1)
             }
         }
     }
-    SectionTitle("已登录浏览器 · ${browsers.size}")
+    SectionTitle(appString(R.string.browsers, browsers.size))
     AccessCard {
-        if (browsers.size == 0) AccessNote("暂无浏览器登录")
-        val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Locale.SIMPLIFIED_CHINESE)
+        if (browsers.size == 0) AccessNote(appString(R.string.no_browsers))
+        val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, AppLanguage.locale)
         browsers.forEachIndexed { index, browser ->
             if (index > 0) HorizontalDivider()
-            val status = if (browser.online) "在线" else "离线"
+            val status = if (browser.online) appString(R.string.online) else appString(R.string.offline)
             val expires = format.format(Date(browser.expires * 1000))
-            AccessRow("${browser.client} · $status", "${browser.phone} 授权\n$expires 到期", "退出", enabled) {
+            AccessRow("${browser.client} · $status", appString(R.string.browser_expiry, browser.phone, expires), appString(R.string.sign_out), enabled) {
                 kick(browser.id, browser.client)
             }
         }
-        if (browsers.size > 1) TextButton(onClick = all, enabled = enabled) { Text("退出所有浏览器") }
+        if (browsers.size > 1) TextButton(onClick = all, enabled = enabled) { Text(appString(R.string.sign_out_all)) }
     }
 }

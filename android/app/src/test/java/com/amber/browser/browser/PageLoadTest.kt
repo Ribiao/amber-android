@@ -5,6 +5,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PageLoadTest {
+    @get:org.junit.Rule val resources = com.amber.browser.ChineseResources()
+
     @Test fun retryIgnoresCompletionBeforeFirstCommit() {
         val tab = BrowserTab(1)
         tab.navigate("site", "http://test/")
@@ -32,7 +34,7 @@ class PageLoadTest {
     @Test fun failureSurvivesWebViewErrorDocumentUntilRetry() {
         val tab = BrowserTab(1)
         tab.startLoading()
-        tab.finishLoading("timeout")
+        tab.finishLoading { "timeout" }
         tab.commitPage()
         tab.finishLoading()
         assertEquals("timeout", tab.error)

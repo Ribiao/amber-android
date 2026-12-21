@@ -14,11 +14,12 @@ import androidx.core.content.ContextCompat
 import com.amber.browser.AmberApp
 import com.amber.browser.MainActivity
 import com.amber.browser.R
+import com.amber.browser.appString
 import com.amber.browser.browser.WebDownload
 import com.amber.browser.browser.WebTransfer
 import com.amber.browser.browser.routes
-import kotlinx.coroutines.*
 import java.util.UUID
+import kotlinx.coroutines.*
 
 internal const val APK_MIME = "application/vnd.android.package-archive"
 
@@ -53,12 +54,12 @@ internal data class DownloadStatus(
     val running get() = cancellable || phase == DownloadPhase.SAVING
     val cancellable get() = phase == DownloadPhase.STARTING || phase == DownloadPhase.RECEIVING
     val title get() = when (phase) {
-        DownloadPhase.STARTING -> "正在准备下载"
-        DownloadPhase.RECEIVING -> if (sample?.total == -1L) "后台下载中" else "后台下载 ${sample?.percent ?: 0}%"
-        DownloadPhase.SAVING -> "正在保存文件"
-        DownloadPhase.DONE -> "下载完成"
-        DownloadPhase.CANCELLED -> "已取消下载"
-        DownloadPhase.FAILED -> "下载失败"
+        DownloadPhase.STARTING -> appString(R.string.preparing)
+        DownloadPhase.RECEIVING -> if (sample?.total == -1L) appString(R.string.receiving) else appString(R.string.progress, sample?.percent ?: 0)
+        DownloadPhase.SAVING -> appString(R.string.saving)
+        DownloadPhase.DONE -> appString(R.string.complete)
+        DownloadPhase.CANCELLED -> appString(R.string.cancelled)
+        DownloadPhase.FAILED -> appString(R.string.failed)
     }
     fun details(context: Context): String {
         val progress = sample ?: return error
@@ -91,7 +92,7 @@ internal class Downloads(private val app: AmberApp) {
         try {
             ContextCompat.startForegroundService(app, intent)
         } catch (_: RuntimeException) {
-            finish(request, DownloadPhase.FAILED, "系统未允许启动下载服务，请在前台重试")
+            finish(request, DownloadPhase.FAILED, appString(R.string.download_service))
         }
     }
 
@@ -130,7 +131,7 @@ internal class Downloads(private val app: AmberApp) {
 private const val ACTIVE_ID = 30
 private const val RESULT_ID = 31
 private const val CHANNEL = "amber_downloads"
-internal const val SHOW_DOWNLOAD = "com.amber.browser.DOWNLOAD"
+internal const val SHOW_DOWNLOAD = "com.ribiao.amber.DOWNLOAD"
 
 class CancelDownload : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -150,7 +151,12 @@ class DownloadService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        notifications.createNotificationChannel(NotificationChannel(CHANNEL, "文件下载", NotificationManager.IMPORTANCE_LOW))
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            androidx.compose.runtime.snapshotFlow { appString(R.string.downloads) }.collect { name ->
+                notifications.createNotificationChannel(NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_LOW))
+                if (active != null) downloads.status?.let { publish(ACTIVE_ID, it) }
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -165,7 +171,7 @@ class DownloadService : Service() {
             ServiceCompat.startForeground(this, ACTIVE_ID, notification(status),
                 if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
         } catch (_: RuntimeException) {
-            downloads.finish(request, DownloadPhase.FAILED, "系统未允许后台下载，稍后请在前台重试")
+            downloads.finish(request, DownloadPhase.FAILED, appString(R.string.background_denied))
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -185,7 +191,7 @@ class DownloadService : Service() {
                 if (isActive) {
                     result = DownloadPhase.FAILED
                     error = if (e !is IllegalStateException)
-                        "网页下载失败，请检查网络或重新打开链接" else e.message ?: "文件下载失败，请重试"
+                        appString(R.string.web_download_error) else e.message ?: appString(R.string.download_error)
                 }
             } finally {
                 active = null
@@ -283,7 +289,7 @@ class DownloadService : Service() {
         if (state.running) builder.setProgress(100, state.sample?.percent?.toInt() ?: 0, state.sample == null || state.sample.total < 0)
         if (state.cancellable) {
             val stop = Intent(this, CancelDownload::class.java).setAction(r.id)
-            builder.addAction(0, "取消下载", PendingIntent.getBroadcast(this, 30, stop, flags))
+            builder.addAction(0, appString(R.string.cancel_download), PendingIntent.getBroadcast(this, 30, stop, flags))
         }
         return builder.build()
     }

@@ -1,5 +1,6 @@
 package com.amber.browser.data
 
+import com.amber.browser.STORAGE_CHECK_PACKAGE
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -12,7 +13,7 @@ class PrivacyDefaultsCheck {
     @Test fun newProfileWaitsForAnExplicitConnection() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         // This test resets only the dedicated, disposable instrumentation package.
-        assumeTrue(app.packageName == "com.amber.browser.storagecheck")
+        assumeTrue(app.packageName == STORAGE_CHECK_PACKAGE)
         app.deleteDatabase("amber.db")
         for (prefs in listOf("amber_settings", "hc_hosts")) {
             check(app.getSharedPreferences(prefs, 0).edit().clear().commit())

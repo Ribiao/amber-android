@@ -111,13 +111,13 @@ func Start(ctx context.Context, configJSON string, listener StatusListener) (int
 			runtime.listener = nil
 		}
 	}()
-	setStatus("connecting", "正在检查登录状态")
+	setStatus("connecting", "checking_login")
 
 	if err := login(ctx, config); err != nil {
 		setStatus("error", err.Error())
 		return 0, fmt.Errorf("NetBird login: %w", err)
 	}
-	setStatus("connecting", "登录成功，正在启动隧道")
+	setStatus("connecting", "starting_tunnel")
 	privateKey, err := readPrivateKey(config.ConfigPath)
 	if err != nil {
 		setStatus("error", err.Error())

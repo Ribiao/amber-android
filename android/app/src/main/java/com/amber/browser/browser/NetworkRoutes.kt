@@ -1,5 +1,7 @@
 package com.amber.browser.browser
 
+import com.amber.browser.R
+import com.amber.browser.appString
 import com.amber.browser.data.SettingsRepository
 import com.amber.browser.data.TunnelSettings
 import java.net.InetSocketAddress
@@ -13,9 +15,9 @@ internal fun SettingsRepository.routes(settings: TunnelSettings = load()) =
 
 internal class NetworkRoutes(hostNames: Set<String>, networks: List<String>) {
     private class Subnet(cidr: String) {
-        private val address = requireNotNull(ipv4(cidr.substringBefore('/'))) { "无效的 IPv4 网段" }
+        private val address = requireNotNull(ipv4(cidr.substringBefore('/'))) { appString(R.string.invalid_cidr) }
         private val bits = requireNotNull(cidr.substringAfter('/', "").toIntOrNull()?.takeIf { it in 8..32 }) {
-            "网段前缀必须在 8 到 32 之间"
+            appString(R.string.invalid_prefix)
         }
         private val mask = (0xffffffffL shl (32 - bits)) and 0xffffffffL
         private val prefix = address and mask
@@ -27,7 +29,7 @@ internal class NetworkRoutes(hostNames: Set<String>, networks: List<String>) {
     private val hosts = hostNames.map { it.lowercase().removeSuffix(".") }.toSet()
     private val ranges = (networks + SettingsRepository.DEFAULT_NETWORK).distinct().map(::Subnet).distinctBy { it.rule }
     init {
-        require(hosts.all { Regex("^[a-z0-9.-]+$").matches(it) }) { "无效的内网域名" }
+        require(hosts.all { Regex("^[a-z0-9.-]+$").matches(it) }) { appString(R.string.invalid_host) }
     }
     val rules = hosts.toList() + ranges.map { it.rule }
 
@@ -72,7 +74,7 @@ internal class NetworkRoutes(hostNames: Set<String>, networks: List<String>) {
 
     fun downloadProxy(host: String, port: Int): Proxy? {
         if (!contains(host)) return null
-        check(port in 1..65535) { "内网连接已断开，请连接后重新下载" }
+        check(port in 1..65535) { appString(R.string.reconnect_download) }
         return Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", port))
     }
 }

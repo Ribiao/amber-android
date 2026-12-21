@@ -23,6 +23,16 @@ import kotlinx.coroutines.asExecutor
 
 // Created lazily in the main process only. No Activity or WebView is retained.
 class AmberApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        AppLanguage.initialize(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLanguage.refresh(this)
+    }
+
     internal var current: BrowserSession? = null
         private set
 
@@ -126,6 +136,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        AppLanguage.refresh(app)
         session.tunnel.attach()
     }
 

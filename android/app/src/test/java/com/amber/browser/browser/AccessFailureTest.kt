@@ -9,6 +9,8 @@ import java.security.cert.CertificateException
 import javax.net.ssl.SSLHandshakeException
 
 class AccessFailureTest {
+    @get:org.junit.Rule val resources = com.amber.browser.ChineseResources()
+
     @Test fun distinguishesNetworkAndAuthorizationWithoutLeakingExceptions() {
         val secret = "private-test-value"
         val host = "server.example"

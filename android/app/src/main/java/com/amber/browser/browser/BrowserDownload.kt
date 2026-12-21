@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.amber.browser.AmberApp
+import com.amber.browser.R
+import com.amber.browser.appString
 import com.amber.browser.download.DownloadFile
 import com.amber.browser.download.DownloadRequest
 import com.amber.browser.download.fileLimit
@@ -38,7 +40,7 @@ internal fun BindBrowserDownload(tabs: BrowserTabs, tab: BrowserTab, view: WebVi
     }
     fun start(link: WebDownload, chosen: Uri?) {
         if (tab.view !== view) return
-        if (downloads.running) tell("已有下载正在进行")
+        if (downloads.running) tell(appString(R.string.downloading_already))
         else downloads.start(DownloadRequest(link, cookiesFor(view), chosen))
         downloads.dialog = true
         leaveLink()
@@ -57,7 +59,7 @@ internal fun BindBrowserDownload(tabs: BrowserTabs, tab: BrowserTab, view: WebVi
                 .setType(DownloadFile(web.name).mime).putExtra(Intent.EXTRA_TITLE, web.name))
         } catch (_: RuntimeException) {
             picking = null
-            tell("无法打开系统文件保存窗口")
+            tell(appString(R.string.save_dialog_error))
             leaveLink()
         }
     }
@@ -67,14 +69,14 @@ internal fun BindBrowserDownload(tabs: BrowserTabs, tab: BrowserTab, view: WebVi
             tab.finishLoading()
             if (downloads.running) {
                 downloads.dialog = true
-                tell("请等待当前下载完成")
+                tell(appString(R.string.wait_download))
                 leaveLink()
                 return@setDownloadListener
             }
             val web = WebDownload.parse(url.orEmpty(), tab.downloadSource(view.url), disposition, mime, length, agent)
             when {
-                web == null -> { tell("仅支持 HTTP 和 HTTPS 文件链接"); leaveLink() }
-                web.length > fileLimit -> { tell("文件超过 512 MiB"); leaveLink() }
+                web == null -> { tell(appString(R.string.downloads_http_only)); leaveLink() }
+                web.length > fileLimit -> { tell(appString(R.string.file_too_large)); leaveLink() }
                 Build.VERSION.SDK_INT >= 29 -> offered = web
                 else -> saveAs(web)
             }
@@ -84,20 +86,20 @@ internal fun BindBrowserDownload(tabs: BrowserTabs, tab: BrowserTab, view: WebVi
     offered?.let { link ->
         AlertDialog(
             onDismissRequest = { offered = null; leaveLink() },
-            title = { Text("下载文件") },
+            title = { Text(appString(R.string.download_file)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(link.name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     val size = if (link.length > 0) " · " + Formatter.formatFileSize(app, link.length) else ""
                     Text(link.url.host + size, style = MaterialTheme.typography.bodySmall)
-                    Text("保存到系统「下载」目录，可在后台继续。")
+                    Text(appString(R.string.download_hint))
                 }
             },
-            confirmButton = { Button(onClick = { offered = null; start(link, null) }) { Text("下载") } },
+            confirmButton = { Button(onClick = { offered = null; start(link, null) }) { Text(appString(R.string.download)) } },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { offered = null; leaveLink() }) { Text("取消") }
-                    TextButton(onClick = { offered = null; saveAs(link) }) { Text("另存为…") }
+                    TextButton(onClick = { offered = null; leaveLink() }) { Text(appString(R.string.cancel)) }
+                    TextButton(onClick = { offered = null; saveAs(link) }) { Text(appString(R.string.save_as)) }
                 }
             },
         )

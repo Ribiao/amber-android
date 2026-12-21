@@ -1,12 +1,14 @@
 package com.amber.browser.tunnel
 
 import android.app.Service
-import com.amber.browser.browser.systemHttpProxy
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.os.IBinder
 import android.os.RemoteException
 import android.util.Log
+import com.amber.browser.R
+import com.amber.browser.appString
+import com.amber.browser.browser.systemHttpProxy
 import java.net.NetworkInterface
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
@@ -27,7 +29,7 @@ class TunnelService : Service() {
             val request = Tunnel.newStartRequest(engine)
             if (!active.compareAndSet(null, request)) {
                 request.cancel()
-                throw IllegalStateException("请先断开当前连接")
+                throw IllegalStateException(appString(R.string.disconnect_first))
             }
             executor.execute {
                 if (active.get() !== request) return@execute
@@ -52,16 +54,16 @@ class TunnelService : Service() {
                 } catch (error: Exception) {
                     if (!active.compareAndSet(request, null)) return@execute
                     runCatching { request.stop() }
-                    notifyClient { callback.onStartError(error.message ?: "启动连接失败") }
+                    notifyClient { callback.onStartError(error.message ?: appString(R.string.connection_start_failed)) }
                 }
             }
         }
 
         override fun getAccessNodes(): String {
             try {
-                return active.get()?.accessNodes() ?: error("当前网络未连接")
+                return active.get()?.accessNodes() ?: error(appString(R.string.not_online))
             } catch (error: Exception) {
-                throw IllegalStateException(error.message ?: "访问节点获取失败", error)
+                throw IllegalStateException(error.message ?: appString(R.string.peers_failed), error)
             }
         }
 
@@ -71,7 +73,7 @@ class TunnelService : Service() {
             try {
                 executor.submit { request.stop() }.get()
             } catch (error: Exception) {
-                throw IllegalStateException(error.message ?: "停止连接失败", error)
+                throw IllegalStateException(error.message ?: appString(R.string.connection_stop_failed), error)
             }
         }
     }

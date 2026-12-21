@@ -1,5 +1,10 @@
 package com.amber.browser.browser
 
+import com.amber.browser.STORAGE_CHECK_PACKAGE
+import com.amber.browser.R
+import com.amber.browser.appString
+import com.amber.browser.AppLanguage
+import android.content.ClipboardManager
 import android.os.SystemClock
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -102,7 +107,7 @@ class BrowserWindowCheck {
 
     private fun multiTouchTitle() {
         val runner = InstrumentationRegistry.getInstrumentation()
-        val bounds = Rect().also { requireNotNull(label("网页标题")).getBoundsInScreen(it) }
+        val bounds = Rect().also { requireNotNull(label(appString(R.string.page_title))).getBoundsInScreen(it) }
         val start = SystemClock.uptimeMillis()
         val props = Array(2) { i -> MotionEvent.PointerProperties().apply { id = i; toolType = MotionEvent.TOOL_TYPE_FINGER } }
         val coords = Array(2) { i -> MotionEvent.PointerCoords().apply {
@@ -130,57 +135,119 @@ class BrowserWindowCheck {
     @Test fun titleUpdatesAndOnlyDeliberateGesturesNavigate() {
         withWindow(page) { scenario, visible, requests ->
             val terminal = visible("Terminal")
-            awaitLabel("网页标题")
+            awaitLabel(appString(R.string.page_title))
             scenario.onActivity { terminal.evaluateJavascript("document.title='Lab - t1'", null) }
             visible("Lab - t1")
             awaitLabel("Lab - t1")
-            stroke("网页标题")
-            awaitLabel("编辑网址")
-            assertNull(label("地址栏"))
-            tap("编辑网址")
-            awaitLabel("地址栏")
-            tap("取消编辑")
-            awaitLabel("网页标题")
+            val before = boundsOf(appString(R.string.page_title))
+            stroke(appString(R.string.page_title))
+            awaitLabel(appString(R.string.address_bar))
+            assertEquals(before.centerY(), boundsOf(appString(R.string.cancel_edit)).centerY())
+            assertNull(label(appString(R.string.edit_url)))
+            // One Backspace must clear the entire selected URL, independent
+            // of IME language and accessibility selection reporting.
+            var url = ""
+            scenario.onActivity { url = requireNotNull(terminal.url) }
+            awaitLabel(url)
+            assertTrue(requireNotNull(label(url)).isFocused)
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_DEL)
+            awaitLabel(appString(R.string.enter_url))
+            assertNull(label(appString(R.string.clear_address)))
+            tap(appString(R.string.cancel_edit))
+            awaitLabel(appString(R.string.page_title))
             scenario.onActivity { tapCenter(terminal) }
             val article = visible("Article")
-            awaitLabel("网页标题")
+            awaitLabel(appString(R.string.page_title))
             fun unchanged() {
                 assertSame(article, visible("Article"))
-                assertNull(label("地址栏"))
-                assertNull(label("编辑网址"))
-                assertNotNull(label("网页设置"))
+                assertNull(label(appString(R.string.address_bar)))
+                assertNull(label(appString(R.string.edit_url)))
+                assertNotNull(label(appString(R.string.page_menu)))
             }
-            stroke("网页标题", dx = 20)
+            stroke(appString(R.string.page_title), dx = 20)
             unchanged()
-            stroke("网页标题", dx = 65, dy = 62)
+            stroke(appString(R.string.page_title), dx = 65, dy = 62)
             unchanged()
-            stroke("网页标题", dy = 65)
+            stroke(appString(R.string.page_title), dy = 65)
             unchanged()
-            stroke("网页标题", dx = 68, cancel = true)
+            stroke(appString(R.string.page_title), dx = 68, cancel = true)
             unchanged()
             multiTouchTitle()
             unchanged()
-            stroke("查看标签，共 2 个", dx = 68)
-            assertNull(label("标签页 · 2"))
+            stroke(appString(R.string.show_tabs, 2), dx = 68)
+            assertNull(label(appString(R.string.tabs, 2)))
             unchanged()
-            stroke("网页设置", dx = -68)
-            assertNull(label("识别当前页"))
+            stroke(appString(R.string.page_menu), dx = -68)
+            assertNull(label(appString(R.string.scan_page)))
             unchanged()
             // Wrap both ways, retaining the actual WebViews and the edited page.
-            stroke("网页标题", dx = -68)
+            stroke(appString(R.string.page_title), dx = -68)
             assertSame(terminal, visible("Unsaved draft"))
-            stroke("网页标题", dx = 68)
+            stroke(appString(R.string.page_title), dx = 68)
             unchanged()
-            stroke("网页标题", dx = 68)
+            stroke(appString(R.string.page_title), dx = 68)
             assertSame(terminal, visible("Unsaved draft"))
-            stroke("网页标题", dx = -68)
+            stroke(appString(R.string.page_title), dx = -68)
             assertSame(article, visible("Article"))
-            stroke("网页标题", dx = 65, hold = true)
-            awaitLabel("地址栏")
-            tap("取消编辑")
-            awaitLabel("网页标题")
+            stroke(appString(R.string.page_title), dx = 65, hold = true)
+            awaitLabel(appString(R.string.edit_url))
+            assertNull(label(appString(R.string.address_bar)))
+            tap(appString(R.string.edit_url))
+            awaitLabel(appString(R.string.address_bar))
+            tap(appString(R.string.cancel_edit))
+            awaitLabel(appString(R.string.page_title))
             unchanged()
             assertEquals(listOf("/", "/article"), requests.filterNot { it == "/favicon.ico" })
+        }
+    }
+
+    @Test fun addressActionsFollowHistoryAndCopyOnlyOnRequest() {
+        withWindow("<title>Original</title>") { scenario, visible, requests ->
+            val original = visible("Original")
+            val runner = InstrumentationRegistry.getInstrumentation()
+            val clipboard = runner.targetContext.getSystemService(ClipboardManager::class.java)
+            val title = appString(R.string.page_title)
+            val copy = appString(R.string.copy_full_link)
+            val token = "sample-query"
+            var origin = ""
+            scenario.onActivity {
+                origin = requireNotNull(original.url).removeSuffix("/")
+                assertFalse("Use a clean test device with an empty clipboard", clipboard.hasPrimaryClip())
+            }
+            awaitLabel(title)
+            stroke(title, hold = true)
+            awaitLabel(copy)
+            // A single-page app changes the URL while its actions are open.
+            scenario.onActivity {
+                original.evaluateJavascript("history.replaceState(null,'','/guide?q=$token#part')", null)
+            }
+            awaitLabel(copy, visible = false)
+            awaitLabel(title)
+            stroke(title, hold = true)
+            awaitLabel(copy)
+            awaitLabel(origin)
+            assertNull(label(appString(R.string.address_bar)))
+            val root = requireNotNull(runner.uiAutomation.rootInActiveWindow)
+            assertTrue(root.findAccessibilityNodeInfosByText(token).isEmpty())
+            scenario.onActivity {
+                assertFalse("Opening the sheet must not copy", clipboard.hasPrimaryClip())
+                assertFalse(ViewCompat.getRootWindowInsets(it.window.decorView)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true)
+            }
+            pressBack()
+            awaitLabel(title)
+            stroke(title, hold = true)
+            awaitLabel(copy)
+            tap(copy)
+            awaitLabel(title)
+            scenario.onActivity {
+                val clip = requireNotNull(clipboard.primaryClip)
+                assertEquals("$origin/guide?q=$token#part", clip.getItemAt(0).text.toString())
+                assertTrue(clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true)
+                if (android.os.Build.VERSION.SDK_INT >= 28) clipboard.clearPrimaryClip()
+            }
+            assertSame(original, visible("Original"))
+            assertEquals(listOf("/"), requests.filterNot { it == "/favicon.ico" })
         }
     }
 
@@ -230,7 +297,7 @@ class BrowserWindowCheck {
                     assertTrue("Enable the on-screen keyboard for this test", awaitKeyboard(true, initialHeight))
                     if (pass == 0) {
                         for (dx in listOf(-68, 68)) {
-                            stroke("网页标题", dx = dx)
+                            stroke(appString(R.string.page_title), dx = dx)
                             assertTrue("Single-tab swipe hid the keyboard", awaitKeyboard(true, initialHeight))
                         }
                     }
@@ -269,11 +336,11 @@ class BrowserWindowCheck {
             scenario.onActivity { view.evaluateJavascript("scrollTo(0,document.body.scrollHeight)", null) }
             SystemClock.sleep(450)
             assertEquals(AccessCode.parse(payload), scan())
-            assertNull(label("识别当前页"))
-            tap("网页设置")
-            tap("识别当前页")
-            tap("取消绑定")
-            awaitLabel("网页设置")
+            assertNull(label(appString(R.string.scan_page)))
+            tap(appString(R.string.page_menu))
+            tap(appString(R.string.scan_page))
+            tap(appString(R.string.cancel_pair))
+            awaitLabel(appString(R.string.page_menu))
             assertSame(view, visible("Visible QR"))
             scenario.onActivity { view.scrollTo(0, 0) }
             SystemClock.sleep(350)
@@ -284,71 +351,158 @@ class BrowserWindowCheck {
     @Test fun pageToolsAreSeparateFromHomeAndFullScreen() {
         withWindow("<title>Normal</title>") { scenario, visible, _ ->
             val original = visible("Normal")
-            val tabs = boundsOf("查看标签，共 1 个")
-            val title = boundsOf("网页标题")
-            val settings = boundsOf("网页设置")
+            val tabs = boundsOf(appString(R.string.show_tabs, 1))
+            val title = boundsOf(appString(R.string.page_title))
+            val settings = boundsOf(appString(R.string.page_menu))
             assertTrue(tabs.right <= title.left && title.right <= settings.left)
-            assertNull(label("识别当前页"))
-            tap("网页设置")
-            awaitLabel("全屏")
-            assertNull(label("扫码与设备"))
-            awaitLabel("识别当前页")
-            tap("全屏")
-            awaitLabel("识别当前页", visible = false)
-            awaitLabel("网页设置", visible = false)
-            assertNull(label("查看标签，共 1 个"))
+            assertNull(label(appString(R.string.scan_page)))
+            tap(appString(R.string.page_menu))
+            awaitLabel(appString(R.string.fullscreen))
+            assertNull(label(appString(R.string.scan_short)))
+            awaitLabel(appString(R.string.scan_page))
+            tap(appString(R.string.fullscreen))
+            awaitLabel(appString(R.string.scan_page), visible = false)
+            awaitLabel(appString(R.string.page_menu), visible = false)
+            assertNull(label(appString(R.string.show_tabs, 1)))
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            awaitLabel("网页设置")
-            assertNull(label("识别当前页"))
-            tap("网页设置")
-            tap("识别当前页")
-            tap("返回网页")
+            awaitLabel(appString(R.string.page_menu))
+            assertNull(label(appString(R.string.scan_page)))
+            tap(appString(R.string.page_menu))
+            tap(appString(R.string.scan_page))
+            tap(appString(R.string.back_page))
             assertSame(original, visible("Normal"))
             assertNull(label("浏览器首页"))
-            stroke("查看标签，共 1 个", hold = true)
-            val homeTabs = boundsOf("查看标签，共 1 个")
+            stroke(appString(R.string.show_tabs, 1), hold = true)
+            val homeTabs = boundsOf(appString(R.string.show_tabs, 1))
             assertEquals(tabs.left, homeTabs.left)
             assertTrue(homeTabs.right <= boundsOf("Amber").left)
-            assertNull(label("网页设置"))
-            tap("扫码与设备")
-            awaitLabel("从相册识别")
-            assertNull(label("识别当前页"))
-            tap("关闭")
-            tap("设置")
-            awaitLabel("启动时自动连接")
+            assertNull(label(appString(R.string.page_menu)))
+            tap(appString(R.string.scan_short))
+            awaitLabel(appString(R.string.scan_image))
+            assertNull(label(appString(R.string.scan_page)))
+            tap(appString(R.string.close))
+            tap(appString(R.string.settings))
+            awaitLabel(appString(R.string.auto_connect))
             assertNull(label("启动页"))
-            tap("隐私政策")
-            awaitLabel("Amber 隐私政策")
-            tap("返回设置")
-            awaitLabel("启动时自动连接")
-            tap("取消")
+            tap(appString(R.string.privacy))
+            awaitLabel(if (AppLanguage.locale.language == "zh") "Amber 隐私政策" else "Amber Privacy Policy")
+            tap(appString(R.string.back_settings))
+            awaitLabel(appString(R.string.auto_connect))
+            pressBack()
+            awaitLabel(appString(R.string.scan_short))
             tap("Normal")
             assertSame(original, visible("Normal"))
+        }
+    }
+
+    @Test fun bothLanguagesAreAvailableOfflineRegardlessOfSystemLocale() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as AmberApp
+        val en = AppLanguage.localizedResources(app, java.util.Locale.ENGLISH)
+        val zh = AppLanguage.localizedResources(app, java.util.Locale.SIMPLIFIED_CHINESE)
+        assertEquals("Settings", en.getString(R.string.settings))
+        assertEquals("设置", zh.getString(R.string.settings))
+        assertEquals("Downloading · 72%", en.getString(R.string.progress, 72))
+        assertEquals("后台下载 72%", zh.getString(R.string.progress, 72))
+    }
+
+    private fun pressBack() {
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+    }
+
+    @Test fun pageSettingsApplyLanguageWithoutReloadingTheLivePage() {
+        withWindow("<title>Original</title>") { _, visible, requests ->
+            val runner = InstrumentationRegistry.getInstrumentation()
+            val app = runner.targetContext.applicationContext as AmberApp
+            val before = AppLanguage.choice
+            val original = visible("Original")
+            val chinese = AppLanguage.locale.language != "zh"
+            val next = if (chinese) "简体中文" else "English"
+            try {
+                tap(appString(R.string.page_menu))
+                tap(appString(R.string.settings))
+                tap(appString(R.string.app_language))
+                awaitLabel(next)
+                pressBack()
+                // Auto-connect remains visible while the inline picker is open.
+                // Wait for Back to actually collapse it before tapping again.
+                awaitLabel(next, visible = false)
+                awaitLabel(appString(R.string.auto_connect))
+                assertEquals(before, AppLanguage.choice)
+                tap(appString(R.string.app_language))
+                tap(next)
+                awaitLabel(if (chinese) "应用语言" else "App language")
+                assertEquals(if (chinese) com.amber.browser.Language.CHINESE else com.amber.browser.Language.ENGLISH,
+                    AppLanguage.choice)
+                pressBack()
+                awaitLabel(appString(R.string.page_menu))
+                assertSame(original, visible("Original"))
+                assertEquals(1, requests.count { it == "/" })
+            } finally {
+                runner.runOnMainSync { AppLanguage.select(app, before) }
+            }
+        }
+    }
+
+    @Test fun networkDraftAndExitCanBeAbandonedWithoutDisturbingThePage() {
+        withWindow("<title>Preserved</title>") { _, visible, requests ->
+            val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as AmberApp
+            val original = visible("Preserved")
+            val network = app.settings.load().connection
+            val tunnel = requireNotNull(app.current).tunnel
+            val status = tunnel.state.value.status
+            tap(appString(R.string.page_menu))
+            tap(appString(R.string.settings))
+            tap(appString(R.string.auto_connect))
+            assertTrue(app.settings.autoConnect)
+            assertEquals(status, tunnel.state.value.status)
+            tap(appString(R.string.auto_connect))
+            assertFalse(app.settings.autoConnect)
+            tap(network.label)
+            tap(if (network.label == "Tailscale") "NetBird" else "Tailscale")
+            tap(appString(R.string.save_switch))
+            awaitLabel(appString(R.string.switch_hint))
+            tap(appString(R.string.cancel))
+            awaitLabel(appString(R.string.switch_hint), visible = false)
+            // Between dialog windows the active root can briefly be null. Wait
+            // for the editor to regain focus before dispatching system Back.
+            awaitLabel(appString(R.string.back_settings))
+            InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(150, 3000)
+            pressBack()
+            awaitLabel(appString(R.string.app_language))
+            assertEquals(network, app.settings.load().connection)
+            tap(appString(R.string.exit_app))
+            awaitLabel(appString(R.string.exit_hint))
+            tap(appString(R.string.cancel))
+            awaitLabel(appString(R.string.auto_connect))
+            pressBack()
+            awaitLabel(appString(R.string.page_menu))
+            assertSame(original, visible("Preserved"))
+            assertEquals(1, requests.count { it == "/" })
         }
     }
 
     @Test fun homeIsUniqueAndExcludedFromTabCountAndUndo() {
         withWindow("<title>Original</title>") { _, visible, requests ->
             val original = visible("Original")
-            val button = "查看标签，共 1 个"
+            val button = appString(R.string.show_tabs, 1)
             repeat(2) {
                 stroke(button, hold = true)
-                awaitLabel("扫码与设备")
-                assertNull(label("标签页 · 1"))
+                awaitLabel(appString(R.string.scan_short))
+                assertNull(label(appString(R.string.tabs, 1)))
                 stroke(button, hold = true)
-                assertNull(label("标签页 · 1"))
+                assertNull(label(appString(R.string.tabs, 1)))
                 stroke(button)
-                awaitLabel("标签页 · 1")
+                awaitLabel(appString(R.string.tabs, 1))
                 assertNull(label("Amber 首页"))
                 tap("Original")
                 assertSame(original, visible("Original"))
             }
             stroke(button)
-            tap("关闭标签 Original")
-            awaitLabel("标签页 · 0")
-            awaitLabel("还没有网页标签")
-            tap("撤销")
-            awaitLabel("标签页 · 1")
+            tap(appString(R.string.close_tab, "Original"))
+            awaitLabel(appString(R.string.tabs, 0))
+            awaitLabel(appString(R.string.no_tabs))
+            tap(appString(R.string.undo))
+            awaitLabel(appString(R.string.tabs, 1))
             tap("Original")
             assertSame(original, visible("Original"))
             assertEquals(listOf("/"), requests.filterNot { it == "/favicon.ico" })
@@ -358,11 +512,11 @@ class BrowserWindowCheck {
     @Test fun newTabFocusesTheSingleHomeWithoutAllocatingBlankTabs() {
         withWindow("<title>Original</title>") { scenario, visible, _ ->
             val original = visible("Original")
-            val button = "查看标签，共 1 个"
+            val button = appString(R.string.show_tabs, 1)
             stroke(button, hold = true)
-            awaitLabel("扫码与设备")
-            tap("新建标签")
-            awaitLabel("地址栏")
+            awaitLabel(appString(R.string.scan_short))
+            tap(appString(R.string.new_tab))
+            awaitLabel(appString(R.string.address_bar))
             fun typeInHome() {
                 val deadline = SystemClock.uptimeMillis() + 4000
                 var shown = false
@@ -375,16 +529,16 @@ class BrowserWindowCheck {
                 }
                 assertTrue("New tab should open the keyboard on Home", shown)
                 InstrumentationRegistry.getInstrumentation().sendStringSync("example.test")
-                awaitLabel("清空地址")
-                tap("清空地址")
+                awaitLabel(appString(R.string.clear_address))
+                tap(appString(R.string.clear_address))
             }
             typeInHome()
             awaitLabel(button)
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             assertSame(original, visible("Original"))
             stroke(button)
-            tap("新建标签")
-            awaitLabel("地址栏")
+            tap(appString(R.string.new_tab))
+            awaitLabel(appString(R.string.address_bar))
             typeInHome()
             awaitLabel(button)
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -397,14 +551,14 @@ class BrowserWindowCheck {
             val original = visible("Terminal")
             scenario.onActivity { tapCenter(original) }
             val child = visible("Article")
-            stroke("查看标签，共 2 个", hold = true)
-            awaitLabel("扫码与设备")
-            stroke("查看标签，共 2 个")
-            awaitLabel("标签页 · 2")
+            stroke(appString(R.string.show_tabs, 2), hold = true)
+            awaitLabel(appString(R.string.scan_short))
+            stroke(appString(R.string.show_tabs, 2))
+            awaitLabel(appString(R.string.tabs, 2))
             assertNull(label("Amber 首页"))
             tap("Article")
             assertSame(child, visible("Article"))
-            stroke("网页标题", dx = 68)
+            stroke(appString(R.string.page_title), dx = 68)
             assertSame(original, visible("Unsaved draft"))
         }
     }
@@ -443,7 +597,7 @@ class BrowserWindowCheck {
     ) {
         val runner = InstrumentationRegistry.getInstrumentation()
         val app = runner.targetContext.applicationContext as AmberApp
-        assumeTrue(app.packageName == "com.amber.browser.storagecheck")
+        assumeTrue(app.packageName == STORAGE_CHECK_PACKAGE)
         val settings = app.settings
         val previous = settings.startUrl
         val auto = settings.autoConnect
@@ -474,8 +628,8 @@ class BrowserWindowCheck {
                 settings.configure(network, false, "$origin/")
                 ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                     // A pre-upgrade startup address must be reachable but never auto-loaded.
-                    awaitLabel("扫码与设备")
-                    awaitLabel("查看标签，共 0 个")
+                    awaitLabel(appString(R.string.scan_short))
+                    awaitLabel(appString(R.string.show_tabs, 0))
                     awaitLabel(origin.tabHost())
                     assertTrue(requests.isEmpty())
                     assertNull(settings.startUrl)

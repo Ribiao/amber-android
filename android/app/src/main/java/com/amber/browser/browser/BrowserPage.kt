@@ -4,31 +4,33 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import android.os.Message
-import android.webkit.ValueCallback
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import com.amber.browser.AmberApp
-import com.amber.browser.data.InternalService
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.webkit.WebViewCompat
-import androidx.webkit.WebViewFeature
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import com.amber.browser.AmberApp
+import com.amber.browser.R
+import com.amber.browser.appString
+import com.amber.browser.data.InternalService
 
 // A tab owns the WebView. Composition only borrows it while the tab is visible.
 @Composable
@@ -201,7 +203,7 @@ private fun createPage(context: Context, tabs: BrowserTabs, tab: BrowserTab) = W
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             if (tab.view === view) {
-                tab.finishLoading("网页进程已退出，请重新加载")
+                tab.finishLoading { appString(R.string.renderer_gone) }
                 tab.release()
             }
             return true
@@ -222,7 +224,9 @@ private fun createPage(context: Context, tabs: BrowserTabs, tab: BrowserTab) = W
             failure: WebResourceError,
         ) {
             if (tab.view === view && request.isForMainFrame) {
-                tab.finishLoading(pageFailure(failure.errorCode, failure.description?.toString().orEmpty()))
+                val code = failure.errorCode
+                val detail = failure.description?.toString().orEmpty()
+                tab.finishLoading { pageFailure(code, detail) }
             }
         }
     }

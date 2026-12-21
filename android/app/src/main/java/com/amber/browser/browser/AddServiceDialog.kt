@@ -12,6 +12,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.amber.browser.R
+import com.amber.browser.appString
 import com.amber.browser.data.InternalService
 import com.amber.browser.data.bookmarkConflict
 
@@ -41,24 +43,24 @@ internal fun AddServiceDialog(
     if (removing && existing != null) {
         AlertDialog(
             onDismissRequest = { removing = false },
-            title = { Text("移除常用网址？") },
+            title = { Text(appString(R.string.remove_favorite_title)) },
             text = { Text(existing.name) },
             confirmButton = {
-                TextButton(onClick = { onDelete(existing) }) { Text("移除", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = { onDelete(existing) }) { Text(appString(R.string.remove), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { removing = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { removing = false }) { Text(appString(R.string.cancel)) } },
         )
         return
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "添加常用网址" else "编辑常用网址") },
+        title = { Text(if (existing == null) appString(R.string.add_favorite) else appString(R.string.edit_favorite)) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = text, onValueChange = { text = it }, singleLine = true,
-                    label = { Text("网址") }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(appString(R.string.url)) }, modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("nas.local:8080") },
                     isError = text.isNotBlank() && url == null || existing != null && conflict != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -67,10 +69,10 @@ internal fun AddServiceDialog(
                         // Reserve one line so the centered dialog stays still as they swap.
                         val hintHeight = with(LocalDensity.current) { 20.sp.toDp() }
                         Text(when {
-                            text.isNotBlank() && url == null -> "请检查网址和端口"
-                            conflict != null -> "已收藏为「${conflict.name}」"
+                            text.isNotBlank() && url == null -> appString(R.string.invalid_url)
+                            conflict != null -> appString(R.string.saved_as, conflict.name)
                             url != null -> url.substringBefore('?').substringBefore('#')
-                            else -> "可直接填写 IP、端口和路径"
+                            else -> appString(R.string.address_hint)
                         }, modifier = Modifier.heightIn(min = hintHeight), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                 )
@@ -78,23 +80,23 @@ internal fun AddServiceDialog(
                 // still typing a port. Keep the layout and their draft stable.
                 OutlinedTextField(
                     value = saved?.name ?: name, onValueChange = { name = it.take(160) }, singleLine = true,
-                    enabled = saved == null, label = { Text("名称") }, modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(url?.tabHost() ?: "可选") },
+                    enabled = saved == null, label = { Text(appString(R.string.name)) }, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(url?.tabHost() ?: appString(R.string.optional)) },
                 )
                 if (existing != null) TextButton(onClick = { removing = true }) {
-                    Text("移除常用网址", color = MaterialTheme.colorScheme.error)
+                    Text(appString(R.string.remove_favorite), color = MaterialTheme.colorScheme.error)
                 }
             }
         },
         confirmButton = {
             if (saved != null) {
-                Button(onClick = { onEdit(saved) }) { Text("编辑已有网址") }
+                Button(onClick = { onEdit(saved) }) { Text(appString(R.string.edit_existing)) }
             } else {
                 Button(enabled = url != null && conflict == null, onClick = {
                     if (url != null) onSave(InternalService(name.trim().ifBlank { url.tabHost() }, url))
-                }) { Text("保存") }
+                }) { Text(appString(R.string.save)) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.cancel)) } },
     )
 }

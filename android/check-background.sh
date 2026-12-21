@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run on an unlocked, connected device. The browser and network engine should survive Home.
 set -euo pipefail
-package=${1:-com.amber.browser}
+package=${1:-com.ribiao.amber}
 case "$package" in
-    com.amber.browser|com.amber.browser.debug) ;;
+    com.ribiao.amber|com.ribiao.amber.debug) ;;
     *) echo "Expected an Amber package" >&2; exit 2 ;;
 esac
 
@@ -15,6 +15,7 @@ foreground_service() {
     '
 }
 
+# MainActivity uses the Kotlin namespace, independent of the installed package.
 activity="$package/com.amber.browser.MainActivity"
 adb shell am start -W -n "$activity" >/dev/null
 before=$(foreground_service)

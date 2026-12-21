@@ -1,5 +1,6 @@
 package com.amber.browser.browser
 
+import com.amber.browser.STORAGE_CHECK_PACKAGE
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,7 +16,7 @@ class WebProfileCheck {
     @Test fun sameIpCanKeepSeparateCookiesAcrossNetworkChanges() {
         val runner = InstrumentationRegistry.getInstrumentation()
         val app = runner.targetContext
-        assumeTrue(app.packageName == "com.amber.browser.storagecheck")
+        assumeTrue(app.packageName == STORAGE_CHECK_PACKAGE)
         assumeTrue(separateProfiles())
         val storage = NetworkProfiles(app.filesDir)
         val nb = ConnectionProfile.NetBird("https://office.example")

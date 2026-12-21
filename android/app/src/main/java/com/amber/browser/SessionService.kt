@@ -11,6 +11,7 @@ import com.amber.browser.tunnel.TunnelStatus
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 
 // Keep the process holding the in-app network binding in the foreground.
 // A different Activity instance can rejoin the exact same session.
@@ -28,13 +29,15 @@ class SessionService : Service() {
         val owner = app.current
         if (owner == null) stopSelf(startId)
         else observer = scope.launch {
-            owner.tunnel.state.map { it.status }.distinctUntilChanged().collect { status ->
-                when (status) {
-                    TunnelStatus.CONNECTED -> showConnectedNotification()
-                    TunnelStatus.STOPPED, TunnelStatus.ERROR -> stopSelf(startId)
-                    else -> Unit
+            owner.tunnel.state.map { it.status }.distinctUntilChanged()
+                .combine(androidx.compose.runtime.snapshotFlow { AppLanguage.locale }) { state, _ -> state }
+                .collect { status ->
+                    when (status) {
+                        TunnelStatus.CONNECTED -> showConnectedNotification()
+                        TunnelStatus.STOPPED, TunnelStatus.ERROR -> stopSelf(startId)
+                        else -> showLoginNotification()
+                    }
                 }
-            }
         }
         return START_NOT_STICKY
     }
@@ -53,7 +56,7 @@ class SessionService : Service() {
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            buildNotification("${connection.label} 连接中", "正在建立应用内隧道"),
+            buildNotification(appString(R.string.session_connecting, connection.label), appString(R.string.starting_tunnel)),
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
         )
     }
@@ -61,7 +64,7 @@ class SessionService : Service() {
     private fun showConnectedNotification() {
         getSystemService(NotificationManager::class.java).notify(
             NOTIFICATION_ID,
-            buildNotification("${connection.label} 已连接", "正在提供应用内隧道"),
+            buildNotification(appString(R.string.session_connected, connection.label), appString(R.string.tunnel_active)),
         )
     }
 

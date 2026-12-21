@@ -12,6 +12,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WebDownloadTest {
+    @get:org.junit.Rule val resources = com.amber.browser.ChineseResources()
+
     private val base = "http://100.64.0.42:1469"
     private fun file(header: String?, page: String = base, length: Long = 4) = checkNotNull(
         WebDownload.parse("$base/download?name=test%20%2B%20file.txt", page, header, "application/octet-stream", length, "Amber"))

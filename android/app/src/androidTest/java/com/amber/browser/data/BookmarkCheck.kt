@@ -1,5 +1,6 @@
 package com.amber.browser.data
 
+import com.amber.browser.STORAGE_CHECK_PACKAGE
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -20,7 +21,7 @@ class BookmarkCheck {
     private val second = InternalService("文件", "http://nas/?files")
 
     @Before fun prepare() {
-        assumeTrue(app.packageName == "com.amber.browser.storagecheck")
+        assumeTrue(app.packageName == STORAGE_CHECK_PACKAGE)
         app.deleteDatabase("amber.db")
         for (name in listOf("amber_settings", "hc_hosts")) {
             check(app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit())

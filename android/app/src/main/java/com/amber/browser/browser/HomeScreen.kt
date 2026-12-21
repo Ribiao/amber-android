@@ -16,12 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.amber.browser.R
+import com.amber.browser.appString
 import com.amber.browser.data.InternalService
 
 @Composable
@@ -51,11 +54,11 @@ internal fun HomeScreen(
             if (tools && !pinTools) item("tools") { HomeTools(action) }
             if (!compact) item("sites") {
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("常用网址", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    Text(appString(R.string.favorites), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f))
                     if (favorites.isNotEmpty()) TextButton(onClick = add, contentPadding = PaddingValues(horizontal = 8.dp)) {
                         Icon(Icons.Default.Add, null, Modifier.size(18.dp))
-                        Text("添加")
+                        Text(appString(R.string.add))
                     }
                 }
             }
@@ -69,14 +72,14 @@ internal fun HomeScreen(
                             Icon(Icons.Default.Add, null, tint = colors.primary)
                         }
                         Column {
-                            Text("添加常用网址", style = MaterialTheme.typography.titleSmall)
-                            Text("保存 Amber Web 或常用站点，方便下次打开", color = colors.onSurfaceVariant,
+                            Text(appString(R.string.add_favorite), style = MaterialTheme.typography.titleSmall)
+                            Text(appString(R.string.favorites_hint), color = colors.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
                 }
             } else if (results.isEmpty()) item("no-match") {
-                Text("没有匹配的常用网址", color = colors.onSurfaceVariant,
+                Text(appString(R.string.no_favorites), color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 12.dp))
             }
             itemsIndexed(results, key = { _, site -> site.key }) { index, site ->
@@ -86,11 +89,11 @@ internal fun HomeScreen(
                     click = { open(site, false) }, hold = { menu = true }) {
                     Box {
                         IconButton(onClick = { menu = true }) {
-                            Icon(Icons.Default.MoreVert, "管理 ${site.name}", tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.MoreVert, appString(R.string.manage_site, site.name), tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("在新标签中打开") }, onClick = { menu = false; open(site, true) })
-                            DropdownMenuItem(text = { Text("编辑常用网址") },
+                            DropdownMenuItem(text = { Text(appString(R.string.open_new_tab)) }, onClick = { menu = false; open(site, true) })
+                            DropdownMenuItem(text = { Text(appString(R.string.edit_favorite)) },
                                 onClick = { menu = false; editor() })
                         }
                     }
@@ -98,7 +101,7 @@ internal fun HomeScreen(
             }
             if (query.isEmpty() && recent.isNotEmpty()) {
                 item("recent") {
-                    Text("继续浏览", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    Text(appString(R.string.continue_browsing), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 26.dp, bottom = 14.dp))
                 }
                 itemsIndexed(recent, key = { _, page -> page.id }) { index, page ->
@@ -112,10 +115,16 @@ internal fun HomeScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeTools(action: (Action) -> Unit) {
     val palette = if (MaterialTheme.colorScheme.surface.luminance() < .5f) nightMarks else marks
-    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.Top) {
+    // Keep words intact when four translated labels no longer fit side by side.
+    val columns = with(LocalDensity.current) {
+        val available = LocalWindowInfo.current.containerSize.width.toDp() - 36.dp
+        if (available < 320.dp * fontScale) 2 else 4
+    }
+    FlowRow(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp), maxItemsInEachRow = columns) {
         @Composable
         fun Tool(label: String, item: Action, tint: Color, icon: @Composable () -> Unit) {
             Surface(onClick = { action(item) }, modifier = Modifier.weight(1f),
@@ -132,10 +141,10 @@ private fun HomeTools(action: (Action) -> Unit) {
                 }
             }
         }
-        Tool("扫码与设备", Action.ACCESS, palette[0]) { Icon(painterResource(R.drawable.ic_scan), null) }
-        Tool("新建标签", Action.NEW, palette[1]) { Icon(Icons.Default.Add, null) }
-        Tool("下载", Action.DOWNLOADS, palette[2]) { Icon(painterResource(R.drawable.ic_download), null) }
-        Tool("设置", Action.SETTINGS, palette[3]) { Icon(Icons.Default.Settings, null) }
+        Tool(appString(R.string.scan_short), Action.ACCESS, palette[0]) { Icon(painterResource(R.drawable.ic_scan), null) }
+        Tool(appString(R.string.new_tab), Action.NEW, palette[1]) { Icon(Icons.Default.Add, null) }
+        Tool(appString(R.string.home_downloads), Action.DOWNLOADS, palette[2]) { Icon(painterResource(R.drawable.ic_download), null) }
+        Tool(appString(R.string.settings), Action.SETTINGS, palette[3]) { Icon(Icons.Default.Settings, null) }
     }
 }
 

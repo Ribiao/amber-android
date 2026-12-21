@@ -1,0 +1,34 @@
+# Amber Privacy Policy
+Applies to Amber for Android · Updated December 20, 2026
+
+Amber is a browser that lets you browse the web without registering for an Amber account. Mesh networking and pairing with Amber Web are optional. This version does not include advertising or standalone behavioral analytics SDKs.
+
+## Web pages and Favorites
+When you browse the web, the websites you visit and third-party services loaded by web pages receive network requests, which may include your IP address, requested URLs, browser information, cookies, and content you submit. Websites' handling of this information is governed by their respective privacy policies.
+
+Amber stores Favorites, names, and connection preferences in the app's private storage on your device. Android System WebView may store cookies, caches, and website data. Each network uses separate Favorites. Older WebView versions may share website data across networks.
+
+## Optional private network connections
+When you initiate a connection, or launch the app with “Auto-connect on launch” enabled, Amber establishes a connection through your selected NetBird or Tailscale service. Auto-connect is disabled by default for new networks. During sign-in, the identity service processes your account and login information.
+
+To verify your identity, discover nodes, and establish connections, the network management service, authorized peers, and relay services may receive the device name, system information, node identifiers, public keys, IP addresses, and connection status. Domain name resolution services may receive the domains you query. Network administrators can manage devices joined to the network. Data retention periods are determined by the relevant services and administrators.
+
+The connection service may run in the background solely to provide a channel for network requests within Amber. You can disconnect using the network status on the Home screen and disable auto-connect in Settings. Disconnecting preserves your local sign-in state. Amber has disabled NetBird's optional metrics upload and Tailscale's Logtail log upload.
+
+## Scanning and device authorization
+When you use the camera to scan a code, Amber requests camera permission. You can also choose an image or choose “Scan this page” from the page menu. QR codes are recognized on your device. Amber does not upload original images or camera footage for recognition.
+
+When you confirm a pairing, Amber sends the pairing credentials, device model, and public key over HTTPS to the Amber Web server specified by the pairing code. The private key remains in the Android Keystore. Before confirmation, an authorization request from a paired server may use the device ID and signature to query the request details. Verify the server and operation before approving. Other authorized users can see information such as the name and ID of a paired device.
+
+Pairing records are shared across networks on this device. To revoke a server's authorization, select “Unpair this phone” in “Scan & devices”. Selecting only “Forget this server” or clearing local data does not remove the old record on the server. If your phone is lost, ask another authorized user or the server administrator to remove the device.
+
+## Files and notifications
+During uploads, files you select through the system picker are made available to the webpage. For downloads, Amber sends a request to the file's source and, when necessary, includes sign-in information for the corresponding site. Downloads may continue in the background. Notifications may show connection status, file names, and progress. You can manage notification and camera permissions in system settings.
+
+## Data protection and deletion
+Amber supports HTTP web pages and self-hosted HTTP management addresses. Plaintext transmission may be read or modified by others. Use a trusted HTTPS service when handling sensitive information.
+
+You can delete individual Favorites. Clearing Amber's storage in Android app settings or uninstalling the app deletes the app's private data on the device, including connection identities, pairing keys, and web data. We recommend unpairing the device first. Files saved to the Downloads directory or a location you choose may remain. Delete them with a file manager. To delete website accounts, network nodes, or other remote records, contact the relevant service provider or administrator.
+
+## Contact us
+If you have questions about this policy or wish to make a request regarding your personal information, contact the developer at the email address listed under “App support” on Amber's Google Play listing, and include “Amber” in the subject line. We will use your email address and message content to handle your request. Do not send passwords, pairing codes, private keys, or unredacted terminal screenshots.

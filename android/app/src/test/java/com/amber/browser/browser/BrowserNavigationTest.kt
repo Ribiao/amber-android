@@ -5,6 +5,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BrowserNavigationTest {
+    @get:org.junit.Rule val resources = com.amber.browser.ChineseResources()
+
     private val web = InternalService("Amber Web", "http://100.64.0.7:1469/")
     private val lan = InternalService("NAS", "http://nas.local:5080/")
 
@@ -201,7 +203,7 @@ class BrowserNavigationTest {
         val tabs = BrowserTabs()
         tabs.openSite(web, false)
         val first = tabs.active.document
-        tabs.active.finishLoading("error")
+        tabs.active.finishLoading { "error" }
         tabs.openSite(web, false)
         assertNotSame(first, tabs.active.document)
         assertEquals("", tabs.active.error)

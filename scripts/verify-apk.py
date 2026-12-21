@@ -52,7 +52,7 @@ def check_bridge(data, notices):
 
 def verify(apk):
     require(apk.is_file(), f"Release APK does not exist: {apk.name}")
-    package = "com.amber.browser"
+    package = "com.ribiao.amber"
     subprocess.run(["zipalign", "-c", "-P", "16", "4", apk], check=True)
     info = subprocess.check_output(["aapt", "dump", "badging", apk], text=True)
     require(info.startswith(f"package: name='{package}' ") and "application-debuggable" not in info,
@@ -66,9 +66,10 @@ def verify(apk):
         require(archive.read("assets/LICENSE-amber.txt") == license_text, "Wrong packaged Amber license")
         notices = (APP / "src/main/assets/THIRD_PARTY_NOTICES.txt").read_bytes()
         require(archive.read("assets/THIRD_PARTY_NOTICES.txt") == notices, "Wrong packaged notices")
-        policy = (APP / "src/main/assets/privacy_policy.txt").read_bytes()
-        require(policy.strip() and archive.read("assets/privacy_policy.txt") == policy,
-                "Missing or outdated privacy policy")
+        for name in ("privacy_policy.txt", "privacy_policy_en.txt"):
+            policy = (APP / "src/main/assets" / name).read_bytes()
+            require(policy.strip() and archive.read("assets/" + name) == policy,
+                    "Missing or outdated privacy policy: " + name)
         for entry in archive.infolist():
             data = archive.read(entry)
             require(not any(p in data for p in (b"/Users/", b"/var/folders/", b"/home/runner/",

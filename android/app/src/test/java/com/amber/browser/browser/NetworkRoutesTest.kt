@@ -4,6 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NetworkRoutesTest {
+    @get:org.junit.Rule val resources = com.amber.browser.ChineseResources()
+
     private val routes = NetworkRoutes(setOf("Nas.Example."), listOf("10.10.4.5/24", "10.10.4.1/24", "100.64.0.0/10"))
 
     @Test fun browserRuleAndDownloadDecisionsUseTheSameNormalizedSubnets() {

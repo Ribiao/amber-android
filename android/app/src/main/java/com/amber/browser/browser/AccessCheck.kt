@@ -3,6 +3,8 @@ package com.amber.browser.browser
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import com.amber.browser.R
+import com.amber.browser.appString
 import java.io.IOException
 import java.net.Proxy
 import java.net.ProxySelector
@@ -28,29 +30,29 @@ internal fun accessConnection(url: URI): HttpsURLConnection =
     }
 
 internal fun checkAccess(context: Context, input: String): String {
-    val origin = checkOrigin(input) ?: return "请输入 HTTPS 域名，例如 server.example.com"
+    val origin = checkOrigin(input) ?: return appString(R.string.enter_domain)
     val url = URI("$origin/")
     val network = context.getSystemService(ConnectivityManager::class.java)
     val capabilities = network.getNetworkCapabilities(network.activeNetwork)
     val vpn = when {
-        capabilities == null -> "默认网络未知"
-        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "默认网络为 VPN"
-        else -> "默认网络未显示 VPN"
+        capabilities == null -> appString(R.string.default_unknown)
+        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> appString(R.string.vpn_active)
+        else -> appString(R.string.vpn_inactive)
     }
     // A VPN may route traffic independently of the Java HTTP proxy selector.
     val proxy = when (runCatching { ProxySelector.getDefault()?.select(url)?.firstOrNull()?.type() }.getOrNull()) {
-        Proxy.Type.HTTP -> "HTTP 代理"
-        Proxy.Type.SOCKS -> "SOCKS 代理"
-        Proxy.Type.DIRECT -> "无显式代理"
-        else -> "代理设置未知"
+        Proxy.Type.HTTP -> appString(R.string.http_proxy)
+        Proxy.Type.SOCKS -> appString(R.string.socks_proxy)
+        Proxy.Type.DIRECT -> appString(R.string.direct_proxy)
+        else -> appString(R.string.proxy_unknown)
     }
     val result = try {
         val http = accessConnection(url)
         val status = try { http.responseCode } finally { http.disconnect() }
         when (status) {
-            200 -> "HTTPS 连接正常（HTTP 200），可以继续配对。"
-            in 300..399 -> "HTTP $status，网站要求跳转，已停止。请确认登录域名。"
-            else -> "HTTPS 收到 HTTP $status，请确认登录入口。"
+            200 -> appString(R.string.test_success)
+            in 300..399 -> appString(R.string.test_redirect, status)
+            else -> appString(R.string.test_status, status)
         }
     } catch (e: IOException) {
         accessFailure(AccessTransport(url.host, e))

@@ -1,5 +1,7 @@
 package com.amber.browser.browser
 
+import com.amber.browser.R
+import com.amber.browser.appString
 import com.amber.browser.download.fileLimit
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -65,12 +67,12 @@ internal class WebTransfer {
             if (file.userAgent.isNotBlank()) http.setRequestProperty("User-Agent", file.userAgent)
             if (file.sameOrigin && !cookie.isNullOrEmpty()) http.setRequestProperty("Cookie", cookie)
             val status = http.responseCode
-            check(status == 200) { "下载失败（HTTP $status），请在网页中重新打开链接" }
+            check(status == 200) { appString(R.string.download_http, status) }
             val type = http.contentType.orEmpty().substringBefore(';').trim().lowercase()
-            check(type != "text/html" || file.mime == type) { "下载链接返回了网页，请检查登录状态" }
+            check(type != "text/html" || file.mime == type) { appString(R.string.download_html) }
             val size = http.contentLengthLong
-            check(size <= fileLimit && file.length <= fileLimit) { "文件超过 512 MiB" }
-            check(size < 0 || file.length <= 0 || file.length == size) { "文件已变化，请刷新后重试" }
+            check(size <= fileLimit && file.length <= fileLimit) { appString(R.string.file_too_large) }
+            check(size < 0 || file.length <= 0 || file.length == size) { appString(R.string.file_changed) }
             val total = if (size >= 0) size else file.length.takeIf { it > 0 } ?: -1L
             http.inputStream.use { consume(total, it, type) }
         } finally {

@@ -9,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import com.amber.browser.R
+import com.amber.browser.appString
 import com.amber.browser.data.InternalService
 
 // Only handle link hits. Leave text selection, scrolling and long presses
@@ -35,14 +37,14 @@ internal fun LinkActions(view: WebView, open: (InternalService) -> Unit) {
                     TextButton(onClick = {
                         link = null
                         open(InternalService(target.tabHost(), target))
-                    }) { Text("在新标签中打开") }
+                    }) { Text(appString(R.string.open_new_tab)) }
                     TextButton(onClick = {
                         view.context.getSystemService(ClipboardManager::class.java)
-                            .setPrimaryClip(ClipData.newPlainText("网址", target))
+                            .setPrimaryClip(ClipData.newPlainText(appString(R.string.url), target))
                         link = null
-                    }) { Text("复制链接") }
+                    }) { Text(appString(R.string.copy_link)) }
                 }
             },
-            confirmButton = { TextButton(onClick = { link = null }) { Text("取消") } })
+            confirmButton = { TextButton(onClick = { link = null }) { Text(appString(R.string.cancel)) } })
     }
 }

@@ -1,5 +1,6 @@
 package com.amber.browser.browser
 
+import com.amber.browser.STORAGE_CHECK_PACKAGE
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -56,7 +57,7 @@ class PairedAccessCheck {
     @Test fun pairSignApproveRevoke() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val fixture = File(context.filesDir, "access-fixture.json")
-        assumeTrue(context.packageName == "com.amber.browser.storagecheck" && fixture.isFile)
+        assumeTrue(context.packageName == STORAGE_CHECK_PACKAGE && fixture.isFile)
         val input = JSONObject(fixture.readText())
         fixture.delete()
         val code = AccessCode.parse(input.getString("pair"))!!
